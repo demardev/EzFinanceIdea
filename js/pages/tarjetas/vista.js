@@ -18,6 +18,15 @@ function cuentaAtras(dias, vencido) {
   return `quedan ${dias} ${dias === 1 ? 'día' : 'días'}`;
 }
 
+/* Si no hay nada que pagar del corte, no hay plazo que vigilar: ni ámbar ni rojo. */
+function piePago(d, c) {
+  if (d.aPagarAhora <= 0) {
+    return { acento: 'pos', pie: 'cubierto · no debes nada de este corte' };
+  }
+  return { acento: acentoPorDias(c.diasParaLimite, c.vencido),
+           pie: `vence ${formatearFecha(c.fechaLimiteDelCorte)} · ${cuentaAtras(c.diasParaLimite, c.vencido)}` };
+}
+
 function barraLimite(uso) {
   const ancho = Math.min(100, Math.max(0, uso));
   const acento = uso >= 80 ? 'neg' : uso >= 50 ? 'warn' : '';
@@ -73,7 +82,6 @@ function botones(t) {
 }
 
 export function cardTarjeta(t, d, c) {
-  const acentoPago = acentoPorDias(c.diasParaLimite, c.vencido);
   return `
     <div class="card pila-sm" data-tarjeta="${t.id}">
       ${encabezado(t)}
@@ -84,8 +92,7 @@ export function cardTarjeta(t, d, c) {
 
       <div class="rejilla-ciclo">
         ${bloque({
-          etiqueta: 'Saldo al corte', monto: d.aPagarAhora, acento: acentoPago,
-          pie: `vence ${formatearFecha(c.fechaLimiteDelCorte)} · ${cuentaAtras(c.diasParaLimite, c.vencido)}`,
+          etiqueta: 'Saldo al corte', monto: d.aPagarAhora, ...piePago(d, c),
         })}
         ${bloque({
           etiqueta: 'Nuevo ciclo', monto: d.nuevoCiclo,
