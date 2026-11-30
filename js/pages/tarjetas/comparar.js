@@ -5,7 +5,7 @@
 
 import { emparejarEstado } from '../../calc/emparejar-estado.js';
 import { proponerArreglos, comprobarArreglos } from '../../calc/arreglos-estado.js';
-import { hoyISO } from '../../calc/fechas.js';
+import { hoyISO, formatearFecha } from '../../calc/fechas.js';
 import { confirmar } from '../../ui/confirmar.js';
 import { avisoError } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
@@ -17,6 +17,11 @@ const BOTON = `
   <button type="button" class="btn btn-bloque" data-comparar style="margin-top:12px">
     Comparar con mis movimientos</button>
   <div data-comparacion class="pila" style="margin-top:12px"></div>`;
+
+/** "estado de cuenta del 09/nov/2026" o "movimientos recientes del 29/nov/2026", para el lote. */
+const documentoDe = (lectura) => (lectura.tipo === 'recientes'
+  ? `movimientos recientes del ${formatearFecha(hoyISO())}`
+  : `estado de cuenta del ${formatearFecha(lectura.fecha_corte)}`);
 
 const valorDe = (zona, nombre) => zona.querySelector(`[name="${nombre}"]`)?.value;
 
@@ -55,11 +60,13 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
   const marcados = marcadosDe(zona, arreglos);
   const ok = await confirmar({
     titulo: `¿Aplicar ${plural(marcados.length, 'arreglo', 'arreglos')}?`,
-    mensaje: 'Se guardan en tus movimientos y compras a cuotas. Podrás deshacerlos.',
+    mensaje: 'Se guardan en tus movimientos y compras a cuotas. Podrás deshacerlos aquí o después, '
+      + 'desde "Arreglos del asistente" en el menú de la tarjeta.',
     textoOk: 'Aplicar', peligro: false,
   });
   if (!ok) return;
-  const resultado = await aplicarArreglos(ctx.contexto, ctx.tarjeta, marcados, entrada.compras);
+  const descripcion = `${plural(marcados.length, 'arreglo', 'arreglos')} · ${documentoDe(entrada.lectura)}`;
+  const resultado = await aplicarArreglos(ctx.contexto, ctx.tarjeta, marcados, entrada.compras, descripcion);
   await ctx.alCambiar();
   ctx.alAplicar?.(zona.closest('[data-comparacion]'));
   zona.innerHTML = pintarAplicado(resultado);

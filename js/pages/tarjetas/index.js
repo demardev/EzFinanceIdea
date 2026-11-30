@@ -12,6 +12,7 @@ import { crearCompra, editarCompra, eliminarCompra } from './compras.js';
 import { abrirTraslado, deshacerTraslado } from './minicuotas.js';
 import { abrirConciliacion } from './conciliar.js';
 import { abrirLecturaEstado } from './estado-cuenta.js';
+import { abrirCambiosAsistente } from './cambios-asistente.js';
 import { calcularTodo, deLaTarjeta, entradaDe } from './calculos.js';
 import { accionesDeRegistro } from './registro.js';
 import { efectoDeSaldoInicial } from '../../calc/desglose-tarjeta.js';
@@ -144,6 +145,7 @@ export async function montarTarjetas(contenedor, contexto, pantalla) {
     if (accion === 'cuotas') return abrirCompra(tarjeta, {});
     if (accion === 'minicuotas') return abrirTraslado(contexto, tarjeta, datos, recargar);
     if (accion === 'estado') return abrirLecturaEstado(contexto, tarjeta, () => datos, recargar);
+    if (accion === 'cambios') return abrirCambiosAsistente(contexto, tarjeta, recargar);
     const { deuda } = calcularTodo(tarjeta, datos.movimientos, datos.compras);
     return abrirSheetPago(tarjeta, deuda, datos, async (fila) => {
       await movimientos.crear(fila);

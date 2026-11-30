@@ -12,6 +12,7 @@ const ACCIONES = [
   ['cuotas', 'repeat', 'Nueva compra a cuotas'],
   ['minicuotas', 'rotate', 'Pasar compras a minicuotas'],
   ['estado', 'book', 'Leer estado de cuenta'],
+  ['cambios', 'rotate', 'Arreglos del asistente'],
   ['editar', 'lapiz', 'Editar tarjeta'],
 ];
 
@@ -19,7 +20,7 @@ const ACCIONES = [
    cuenta solo con el asistente (premium). */
 function disponible(accion, tarjeta, conAsistente) {
   if (accion === 'minicuotas') return Boolean(tarjeta.minicuotas);
-  if (accion === 'estado') return conAsistente;
+  if (accion === 'estado' || accion === 'cambios') return conAsistente;
   return true;
 }
 

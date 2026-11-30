@@ -162,6 +162,7 @@ self.SHELL = [
   'js/pages/tarjetas/arreglos.js',
   'js/pages/tarjetas/arreglos-vista.js',
   'js/pages/tarjetas/financiamientos-vista.js',
+  'js/pages/tarjetas/cambios-asistente.js',
   'js/pages/tarjetas/pagar.js',
   'js/pages/tarjetas/registro.js',
   'js/pages/tarjetas/vista.js',

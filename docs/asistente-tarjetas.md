@@ -46,7 +46,10 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
    `ordenDeLectura()`: estados de cuenta por fecha de corte, luego recientes, luego
    financiamientos. Al aplicar (o deshacer) arreglos en una comparación, las demás
    abiertas se recalculan solas (`recomparar`), salvo las que tienen un deshacer pendiente.
-5. Deshacer guardado en la base.
+5. **Deshacer guardado (hecho).** Cada arreglo devuelve su reversa como datos
+   (`eliminar_mov`, `actualizar_mov`, `eliminar_compra`, `restaurar_cuotas`) y el lote
+   se guarda en `asistente_cambios` (sql/18, cada usuario ve solo los suyos). Se deshace
+   desde la hoja o después, en "Arreglos del asistente" del menú de la tarjeta.
 6. Alta de tarjeta desde estado de cuenta. 7. Categorías con IA.
 
 ## Paso 1 — Leer y comprobar (hecho)
@@ -231,7 +234,7 @@ cambió frente al diseño de abajo:
 - La comprobación (3.2) muestra en vivo qué pasaría con los marcados.
 - **Deshacer** funciona mientras la hoja siga abierta: se guarda cómo revertir cada
   arreglo; las cuotas movidas se restauran desde una copia, no regenerando.
-  El registro persistente (`asistente_cambios`) sigue pendiente.
+  El registro persistente (`asistente_cambios`) se hizo en la fase 5.
 - `planRegeneracion()` ahora deja mover las cuotas de una compra cuyas cuotas ya se
   cobraron todas si el plazo no cambia (antes lo rechazaba como "acortar el plazo").
 

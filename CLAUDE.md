@@ -72,9 +72,10 @@ verificar en **cada** pantalla, incluidas las que aún no existen.
   llamar a la IA pide permiso a `usar_asistente_tarjetas()` (función premium + cupo: 10 al
   día y 30 al mes por usuario, 100 al día en toda la app) y rechaza documentos de más de
   40 mil tokens contándolos antes (gratis). Ver "Límites" en `docs/asistente-tarjetas.md`.
-- Los arreglos (`js/calc/arreglos-estado.js`) solo se guardan con confirmación, se comprueban
-  antes en memoria y se pueden deshacer mientras la hoja esté abierta. Nunca borran lo que
-  sobra ni registran pagos (piden la cuenta). Las cuotas no se editan una por una: se mueve
+- Los arreglos (`js/calc/arreglos-estado.js`) solo se guardan con confirmación y se comprueban
+  antes en memoria. Cada lote guarda en `asistente_cambios` cómo revertirse, como datos, y se
+  deshace desde la hoja o desde "Arreglos del asistente". Nunca borran lo que sobra; un pago
+  que falta se registra solo con la cuenta que elige el usuario. Las cuotas no se editan una por una: se mueve
   la primera cuota de su compra y se ajustan las ya pagadas.
 - El SDK de Anthropic solo se usa en `supabase/functions/`, fijado a una versión exacta.
   La app del navegador sigue sin dependencias. Se despliega igual que `avisar`; necesita
