@@ -63,3 +63,25 @@ export const NOVIEMBRE = {
     a(null, 'BONIFICACION PAGO SALDO DOLARES', 6.39),
   ],
 };
+
+/* "Movimientos recientes" + "Consulta de saldo" de BAC el 18/nov/2026, leídas
+   juntas: lo que pasó después del corte del 09/nov. El saldo inicial es el del
+   corte y el final el saldo real de hoy (423.87 + 353.22 − 489.17 = 287.92). */
+const CR = [47.23, 20.88, 2.38, 58.11, 40.97, 36.16, 10.52, 11.90, 15.99, 40.43, 30.64, 21.00,
+            2.99, 13.35, 5.00, 40.32, 16.85, 14.59, 2.99, 8.99, 9.90, 5.00, 8.99, 2.00, 2.00];
+export const RECIENTES = {
+  ...base, tipo_documento: 'movimientos_recientes', fecha_corte: null, fecha_limite_pago: null,
+  saldo_anterior: 423.87, saldo_al_corte: 287.92, intereses_fuera_de_lista: 0, pago_contado: null,
+  movimientos: [
+    c('2026-11-07', '1893 RESTAURANTE SAN SALVADOR', 40.43),
+    c('2026-11-09', 'WOMPI*WENDYS SOYAPANGO', 11.90), c('2026-11-09', 'PARQUEO AEROPUERTO', 2.00),
+    c('2026-11-09', 'PUMA ILOPANGO', 14.10), c('2026-11-10', 'FS *SUPERCELLSTORE', 58.11),
+    c('2026-11-10', 'FS *SUPERCELLSTORE', 40.97), c('2026-11-10', 'FUN CAPITAL', 36.16),
+    c('2026-11-10', 'CINEMARK -I-', 10.52), c('2026-11-11', 'APPLE.COM/BILL', 2.38),
+    c('2026-11-11', 'APPLE.COM/BILL', 20.88), a('2026-11-12', 'APPLE.COM/BILL', 19.99),
+    c('2026-11-13', 'FS *SUPERCELLSTORE', 47.23),
+    ...CR.map((monto) => a('2026-11-13', 'CR MINICUOTAS', monto)),
+    c('2026-11-13', 'DB COMISION MINICUOTAS', 29.08), c('2026-11-15', 'FS *SUPERCELLSTORE', 11.99),
+    c('2026-11-16', 'APPLE.COM/BILL', 8.99), c('2026-11-16', 'FS *SUPERCELLSTORE', 18.48),
+  ],
+};

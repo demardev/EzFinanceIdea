@@ -40,7 +40,7 @@ export function pintarComprobacion(despues, marcados) {
   const pendientes = despues.faltan.length + despues.distintos.length + despues.sobran.length;
   if (despues.diferencia === 0 && !pendientes) {
     return `<p class="pos" style="font-size:13px">${icono('check', 13)} Con estos arreglos la app
-      queda igual que el banco al corte.</p>`;
+      queda igual que el banco.</p>`;
   }
   if (!pendientes && despues.sinExplicar === 0) {
     const arrastre = despues.arrastre !== 0 ? `<p class="warn" style="font-size:12.5px">

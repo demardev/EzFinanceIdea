@@ -1,6 +1,8 @@
 /* Sheet "Leer estado de cuenta" (asistente de tarjetas, premium). Subes el
    PDF, una foto o el texto; la IA lo lee en la Edge Function y aquí se ve lo
-   leído con su veredicto: ¿da el saldo al corte del banco?
+   leído con su veredicto: ¿da el saldo al corte del banco? También sirven las
+   capturas de "movimientos recientes" + "consulta de saldo", leídas juntas:
+   revisan lo que pasó después del último corte.
 
    Si cuadra, "Comparar con mis movimientos" dice qué falta, sobra o está
    distinto en ese corte y propone arreglos (comparar.js). Nada se guarda sin
@@ -15,12 +17,19 @@ import { conectarComparar } from './comparar.js';
 const ACEPTA = 'application/pdf,image/png,image/jpeg,image/webp,text/plain';
 const MAX_BYTES = 7 * 1024 * 1024;
 const MAX_ARCHIVOS = 6;
+const MAX_JUNTOS = 5;
 
 const CUERPO = `
   <p class="tenue" style="font-size:13px;margin:0 0 12px">
     Sube el estado de cuenta en PDF, una foto o el texto copiado (hasta ${MAX_ARCHIVOS} a la
     vez; cada uno cuenta como una lectura). La IA lo lee y la app comprueba que lo leído
-    dé el saldo al corte del banco.</p>
+    dé el saldo del banco.</p>
+  <p class="tenue" style="font-size:12.5px;margin:0 0 12px">Para revisar lo que pasó después del
+    último corte, sube las capturas de tus <strong>movimientos recientes</strong> y de la
+    <strong>consulta de saldo</strong> (saldo al corte y saldo actual) y marca leerlas juntas.</p>
+  <label class="fila" style="gap:8px;margin:0 0 12px;font-size:13.5px">
+    <input type="checkbox" data-estado-juntos> Son partes de un mismo documento: leerlas juntas
+    (cuenta como una lectura)</label>
   <label class="btn btn-primario btn-bloque" style="position:relative">
     Elegir archivos
     <input type="file" accept="${ACEPTA}" multiple data-estado-archivo
@@ -41,16 +50,24 @@ function aBase64(archivo) {
 const mensaje = (texto, clase = 'tenue') =>
   `<p class="${clase}" style="font-size:13px">${escapar(texto)}</p>`;
 
-/** Lee UN archivo y lo pinta en su propio bloque. */
-async function leer(ctx, archivo, bloque) {
-  if (archivo.size > MAX_BYTES) {
-    bloque.innerHTML = mensaje('El archivo es muy grande (máximo 7 MB).', 'warn');
+const tipoDe = (archivo) => archivo.type || 'text/plain';
+
+/** Uno: su propia lectura. Varios: partes de un mismo documento, una sola lectura. */
+async function pedirLectura({ asistente }, archivos) {
+  if (archivos.length === 1) return asistente.leerEstado(await aBase64(archivos[0]), tipoDe(archivos[0]));
+  const partes = await Promise.all(archivos.map(async (a) => ({ archivo: await aBase64(a), tipo: tipoDe(a) })));
+  return asistente.leerJuntos(partes);
+}
+
+/** Lee un documento (uno o varios archivos) y lo pinta en su propio bloque. */
+async function leer(ctx, archivos, bloque) {
+  if (archivos.reduce((n, a) => n + a.size, 0) > MAX_BYTES) {
+    bloque.innerHTML = mensaje('Es muy grande (máximo 7 MB).', 'warn');
     return;
   }
   bloque.innerHTML = mensaje('Leyendo… puede tardar unos segundos.');
   try {
-    const tipo = archivo.type || 'text/plain';
-    const { lectura, quedan } = await ctx.contexto.asistente.leerEstado(await aBase64(archivo), tipo);
+    const { lectura, quedan } = await pedirLectura(ctx.contexto, archivos);
     const revision = revisarLectura(lectura);
     bloque.innerHTML = pintarLectura(lectura, revision, quedan);
     if (revision.cuadra) conectarComparar(bloque, lectura, ctx);
@@ -61,15 +78,22 @@ async function leer(ctx, archivo, bloque) {
 
 /* Uno tras otro, no en paralelo: cada lectura descuenta cupo y así, si se
    acaba, los que faltan lo dicen en vez de fallar todos a la vez. */
-async function leerVarios(ctx, archivos, resultado) {
-  const bloques = archivos.map((archivo) => {
+async function leerVarios(ctx, documentos, resultado) {
+  const bloques = documentos.map((archivos) => {
     const seccion = document.createElement('section');
     seccion.className = 'pila';
-    seccion.innerHTML = `<p style="font-weight:550;margin:8px 0 0">${escapar(archivo.name)}</p><div></div>`;
+    const nombre = archivos.length === 1 ? archivos[0].name : `${archivos.length} archivos juntos`;
+    seccion.innerHTML = `<p style="font-weight:550;margin:8px 0 0">${escapar(nombre)}</p><div></div>`;
     resultado.append(seccion);
     return seccion.lastElementChild;
   });
-  for (let i = 0; i < archivos.length; i += 1) await leer(ctx, archivos[i], bloques[i]);
+  for (let i = 0; i < documentos.length; i += 1) await leer(ctx, documentos[i], bloques[i]);
+}
+
+/** Cada archivo es un documento, o todos juntos son uno solo. */
+function agrupar(archivos, juntos) {
+  if (juntos && archivos.length > 1) return [archivos.slice(0, MAX_JUNTOS)];
+  return archivos.slice(0, MAX_ARCHIVOS).map((a) => [a]);
 }
 
 /**
@@ -80,14 +104,16 @@ export function abrirLecturaEstado(contexto, tarjeta, obtenerDatos, alCambiar) {
   const { hoja } = abrirSheet({ titulo: `Estado de cuenta · ${escapar(tarjeta.nombre)}`, cuerpo: CUERPO });
   const entrada = hoja.querySelector('[data-estado-archivo]');
   const resultado = hoja.querySelector('[data-estado-resultado]');
+  const juntos = hoja.querySelector('[data-estado-juntos]');
   entrada.addEventListener('change', async () => {
     const archivos = [...entrada.files];
     if (!archivos.length) return;
-    resultado.innerHTML = archivos.length > MAX_ARCHIVOS
-      ? mensaje(`Son ${archivos.length} archivos: se leen los primeros ${MAX_ARCHIVOS}.`, 'warn') : '';
+    const tope = juntos.checked ? MAX_JUNTOS : MAX_ARCHIVOS;
+    resultado.innerHTML = archivos.length > tope
+      ? mensaje(`Son ${archivos.length} archivos: se leen los primeros ${tope}.`, 'warn') : '';
     entrada.disabled = true;
     await leerVarios({ contexto, tarjeta, obtenerDatos, alCambiar },
-                     archivos.slice(0, MAX_ARCHIVOS), resultado);
+                     agrupar(archivos, juntos.checked), resultado);
     entrada.disabled = false;
     entrada.value = '';
   });

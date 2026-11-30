@@ -46,6 +46,34 @@ function movimiento(m, i) {
   };
 }
 
+const falta = (valor) => valor === null || valor === undefined;
+
+/**
+ * La fecha y los dos saldos con que el documento se comprueba solo.
+ * - estado de cuenta: saldo anterior → saldo al corte, con su fecha de corte.
+ * - movimientos recientes: saldo al último corte → saldo actual (de la captura
+ *   "Consulta de saldo"); la fecha de corte es opcional.
+ * En los dos, `saldo_anterior` es el de inicio y `saldo_al_corte` el final.
+ */
+function cabeceraDe(crudo, tipo) {
+  const fechaCorte = fechaValida(crudo.fecha_corte, 'la fecha de corte');
+  if (tipo === 'recientes') {
+    if (falta(crudo.saldo_anterior) || falta(crudo.saldo_al_corte)) {
+      throw new Error('Para revisar los movimientos recientes hace falta el saldo al corte y el '
+        + 'saldo actual: sube también la captura del saldo y léelas juntas.');
+    }
+  } else if (!fechaCorte) {
+    throw new Error('No se encontró la fecha de corte en el documento.');
+  } else if (falta(crudo.saldo_anterior) || falta(crudo.saldo_al_corte)) {
+    throw new Error('No se encontraron los saldos del estado de cuenta.');
+  }
+  return {
+    fecha_corte: fechaCorte,
+    saldo_anterior: numero(crudo.saldo_anterior, 'el saldo anterior'),
+    saldo_al_corte: numero(crudo.saldo_al_corte, 'el saldo final'),
+  };
+}
+
 /**
  * Deja la respuesta de la IA en una forma fija, o lanza un Error si no sirve.
  * Las líneas en cero (puntos, cashback) se quitan: no mueven el saldo.
@@ -53,21 +81,19 @@ function movimiento(m, i) {
 export function normalizarLectura(crudo) {
   if (!crudo || typeof crudo !== 'object') throw new Error('La lectura vino vacía.');
   /* La forma es obligatoria, así que la IA contesta aunque el documento sea
-     otra cosa: todo en cero "cuadraría". Por eso dice si lo es, y sin fecha de
-     corte tampoco se acepta. */
+     otra cosa: todo en cero "cuadraría". Por eso dice si lo es, y sin sus
+     fechas o saldos tampoco se acepta. */
   if (crudo.es_estado_de_cuenta === false) {
     throw new Error('Ese documento no parece un estado de cuenta de tarjeta.');
   }
   if (!Array.isArray(crudo.movimientos)) throw new Error('La lectura no trae movimientos.');
-  const fechaCorte = fechaValida(crudo.fecha_corte, 'la fecha de corte');
-  if (!fechaCorte) throw new Error('No se encontró la fecha de corte en el documento.');
+  const tipo = crudo.tipo_documento === 'movimientos_recientes' ? 'recientes' : 'estado';
   return {
+    tipo,
     banco: crudo.banco ? String(crudo.banco).trim() : null,
     moneda: crudo.moneda ? String(crudo.moneda).trim() : null,
-    fecha_corte: fechaCorte,
+    ...cabeceraDe(crudo, tipo),
     fecha_limite_pago: fechaValida(crudo.fecha_limite_pago, 'la fecha límite'),
-    saldo_anterior: numero(crudo.saldo_anterior, 'el saldo anterior'),
-    saldo_al_corte: numero(crudo.saldo_al_corte, 'el saldo al corte'),
     intereses_fuera_de_lista: numero(crudo.intereses_fuera_de_lista ?? 0, 'los intereses'),
     pago_contado: crudo.pago_contado === null || crudo.pago_contado === undefined
       ? null : numero(crudo.pago_contado, 'el pago de contado'),

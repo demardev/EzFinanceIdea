@@ -1,6 +1,7 @@
 /* Edge Function `leer-estado` (asistente de tarjetas, premium).
 
    { archivo: <base64>, tipo: 'application/pdf' | 'image/…' | 'text/plain' }
+   o { archivos: [{ archivo, tipo }, …] } (hasta 5 partes de un mismo documento)
      -> { lectura, quedan: { hoy, mes } }
 
    1. Valida la sesión con el token de quien llama. Nunca usa la llave de
@@ -20,7 +21,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.4.0';
 import { normalizarLectura } from '../../../js/calc/estado-cuenta.js';
 import { leerConIA, contarTokens, ErrorLectura, TIPOS, MAX_TOKENS_ENTRADA,
-         type Tokens } from './lector.ts';
+         type Tokens, type Archivo } from './lector.ts';
 
 const URL_BASE = Deno.env.get('SUPABASE_URL');
 const ANON = Deno.env.get('SUPABASE_ANON_KEY');
@@ -96,19 +97,23 @@ function errorDeIA(e: unknown) {
   return responder(502, { error: 'El asistente no respondió. Intenta de nuevo.' });
 }
 
+const MAX_ARCHIVOS = 5;   // partes de un mismo documento que se leen juntas
+
 /** Todo lo que se revisa antes de gastar. null = se puede leer. */
-async function antesDeLeer(token: string, archivo?: string, tipo?: string) {
-  if (!archivo || !tipo || !TIPOS.includes(tipo)) {
-    return responder(400, { error: 'Sube un PDF, una foto o el texto del estado de cuenta.' });
+async function antesDeLeer(token: string, archivos: Archivo[]) {
+  if (!archivos.length || archivos.length > MAX_ARCHIVOS
+      || archivos.some((a) => !a?.archivo || !TIPOS.includes(a.tipo))) {
+    return responder(400, { error: `Sube de 1 a ${MAX_ARCHIVOS} PDF, fotos o texto del estado de cuenta.` });
   }
-  if (archivo.length > MAX_BASE64) return responder(413, { error: 'El archivo es muy grande.' });
+  const total = archivos.reduce((n, a) => n + a.archivo.length, 0);
+  if (total > MAX_BASE64) return responder(413, { error: 'Los archivos son muy grandes.' });
   if (!Deno.env.get('ANTHROPIC_API_KEY')) {
     return responder(503, { error: 'El asistente todavía no está configurado.' });
   }
   const motivo = await motivoSinFuncion(token);
   if (motivo) return negar(motivo);
   try {
-    if (await contarTokens(tipo, archivo) > MAX_TOKENS_ENTRADA) {
+    if (await contarTokens(archivos) > MAX_TOKENS_ENTRADA) {
       return responder(413, { error: 'El documento es muy largo: sube solo las páginas del estado de cuenta.' });
     }
   } catch (e) {
@@ -117,9 +122,13 @@ async function antesDeLeer(token: string, archivo?: string, tipo?: string) {
   return null;
 }
 
-async function leer(token: string, cuerpo: { archivo?: string; tipo?: string }) {
-  const { archivo, tipo } = cuerpo;
-  const rechazo = await antesDeLeer(token, archivo, tipo);
+type Cuerpo = { archivo?: string; tipo?: string; archivos?: Archivo[] };
+
+async function leer(token: string, cuerpo: Cuerpo) {
+  /* Un archivo, o varias partes de un mismo documento (capturas, páginas). */
+  const archivos = Array.isArray(cuerpo.archivos) ? cuerpo.archivos
+    : [{ archivo: cuerpo.archivo ?? '', tipo: cuerpo.tipo ?? '' }];
+  const rechazo = await antesDeLeer(token, archivos);
   if (rechazo) return rechazo;
 
   const uso = await permiso(token);
@@ -127,7 +136,7 @@ async function leer(token: string, cuerpo: { archivo?: string; tipo?: string }) 
 
   let crudo;
   try {
-    crudo = await leerConIA(tipo!, archivo!, (t) => registrarTokens(token, t));
+    crudo = await leerConIA(archivos, (t) => registrarTokens(token, t));
   } catch (e) {
     return errorDeIA(e);
   }

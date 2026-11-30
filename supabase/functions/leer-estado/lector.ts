@@ -15,6 +15,17 @@ de página: los estados de cuenta suelen poner cifras importantes fuera de la ta
 - es_estado_de_cuenta: false si el documento no es un estado de cuenta (o lista de
   movimientos) de una tarjeta de crédito: un recibo, una factura, un estado de una cuenta
   de ahorro, cualquier otra cosa. En ese caso deja fechas en null, montos en 0 y listas vacías.
+- tipo_documento: "estado_de_cuenta" si es el estado de cuenta de un corte (trae fecha de corte
+  y saldo al corte). "movimientos_recientes" si son los movimientos desde el último corte
+  (por ejemplo las pantallas "Movimientos recientes" o "Consulta de saldo" de la banca en línea).
+- Puede venir en varias imágenes o páginas del MISMO documento: júntalas en una sola lectura,
+  sin repetir líneas que se vean en dos capturas.
+- saldo_anterior y saldo_al_corte son los saldos de inicio y fin del documento:
+  · estado de cuenta: el saldo anterior y el saldo al corte.
+  · movimientos recientes: el "saldo al corte" del último corte y el saldo actual o "saldo
+    real" de hoy (no el disponible). null si no aparecen.
+  En movimientos recientes no incluyas los movimientos "en tránsito" o "flotantes": el saldo
+  real todavía no los cuenta.
 - Fechas en formato YYYY-MM-DD; null si la línea no trae fecha o no se puede saber.
 - Si hay varias columnas de moneda (por ejemplo Local y Dólares), usa la de la moneda de la
   tarjeta: la columna que trae los montos distintos de cero.
@@ -46,17 +57,18 @@ const montoConEtiqueta = {
 const ESQUEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['es_estado_de_cuenta', 'banco', 'moneda', 'fecha_corte', 'fecha_limite_pago',
+  required: ['es_estado_de_cuenta', 'tipo_documento', 'banco', 'moneda', 'fecha_corte', 'fecha_limite_pago',
              'saldo_anterior', 'saldo_al_corte', 'pago_contado', 'movimientos',
              'montos_fuera_de_lista', 'intereses_fuera_de_lista'],
   properties: {
     es_estado_de_cuenta: { type: 'boolean' },
+    tipo_documento: { type: 'string', enum: ['estado_de_cuenta', 'movimientos_recientes'] },
     banco: { type: ['string', 'null'] },
     moneda: { type: ['string', 'null'] },
     fecha_corte: fechaONull,
     fecha_limite_pago: fechaONull,
-    saldo_anterior: { type: 'number' },
-    saldo_al_corte: { type: 'number' },
+    saldo_anterior: { type: ['number', 'null'] },
+    saldo_al_corte: { type: ['number', 'null'] },
     pago_contado: { type: ['number', 'null'] },
     movimientos: {
       type: 'array',
@@ -90,6 +102,8 @@ function bloque(tipo: string, datos: string): Anthropic.ContentBlockParam {
   return { type: 'image', source: { type: 'base64', media_type: tipo as 'image/png', data: datos } };
 }
 
+export type Archivo = { archivo: string; tipo: string };
+
 export class ErrorLectura extends Error {
   constructor(mensaje: string, public estado = 422) { super(mensaje); }
 }
@@ -100,15 +114,20 @@ export type Tokens = { entrada: number; salida: number };
    rechaza antes de leer, sin gastar. */
 export const MAX_TOKENS_ENTRADA = 40_000;
 
-const mensajes = (tipo: string, datos: string): Anthropic.MessageParam[] => [{
+const mensajes = (archivos: Archivo[]): Anthropic.MessageParam[] => [{
   role: 'user',
-  content: [bloque(tipo, datos), { type: 'text', text: 'Extrae este estado de cuenta.' }],
+  content: [...archivos.map((a) => bloque(a.tipo, a.archivo)), {
+    type: 'text',
+    text: archivos.length > 1
+      ? `Son ${archivos.length} partes del mismo documento: extráelo en una sola lectura.`
+      : 'Extrae este documento.',
+  }],
 }];
 
 /** Cuántos tokens costaría leerlo. Contar no se cobra. */
-export async function contarTokens(tipo: string, datos: string): Promise<number> {
+export async function contarTokens(archivos: Archivo[]): Promise<number> {
   const conteo = await new Anthropic().messages.countTokens({
-    model: MODELO, system: SISTEMA, messages: mensajes(tipo, datos),
+    model: MODELO, system: SISTEMA, messages: mensajes(archivos),
   });
   return conteo.input_tokens;
 }
@@ -118,7 +137,7 @@ export async function contarTokens(tipo: string, datos: string): Promise<number>
  *                    si luego no sirve: se pagaron igual.
  * @returns el objeto tal cual lo devolvió la IA (se limpia después).
  */
-export async function leerConIA(tipo: string, datos: string,
+export async function leerConIA(archivos: Archivo[],
                                 alResponder: (t: Tokens) => Promise<void>): Promise<unknown> {
   const cliente = new Anthropic();
   const respuesta = await cliente.messages.create({
@@ -128,7 +147,7 @@ export async function leerConIA(tipo: string, datos: string,
     /* high: que lea con cuidado. Cuesta algo más de salida, pero un dato mal
        leído hace que la lectura no sirva. */
     output_config: { effort: 'high', format: { type: 'json_schema', schema: ESQUEMA } },
-    messages: mensajes(tipo, datos),
+    messages: mensajes(archivos),
   });
   await alResponder({ entrada: respuesta.usage.input_tokens, salida: respuesta.usage.output_tokens });
 

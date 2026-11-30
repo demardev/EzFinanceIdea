@@ -9,5 +9,8 @@ export function repoAsistente(cliente) {
      * @returns { lectura, quedan: { hoy, mes } } — lectura ya limpia (calc/estado-cuenta.js)
      */
     leerEstado: (archivo, tipo) => cliente.funcion('leer-estado', { archivo, tipo }),
+
+    /** Varias partes de un mismo documento (capturas, páginas) en una sola lectura. */
+    leerJuntos: (archivos) => cliente.funcion('leer-estado', { archivos }),
   };
 }

@@ -22,6 +22,20 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
 7. El SDK de Anthropic (`npm:@anthropic-ai/sdk@<versión exacta>`) solo vive en
    `supabase/functions/`. La app del navegador sigue sin ninguna dependencia.
 
+## Fases para dejar la tarjeta en regla (pedidas el 29/nov/2026)
+
+1. **Corte abierto (hecho).** Además del estado de cuenta, se leen las capturas de
+   "movimientos recientes" + "consulta de saldo" **juntas** (`leerJuntos`, hasta 5
+   partes, una lectura). `tipo: 'recientes'`: el saldo de inicio es el del último
+   corte y el final el saldo actual; se exigen los dos para comprobarse solo. El
+   periodo va del último corte de la tarjeta a hoy. Lo que la app tiene en los
+   últimos 3 días del corte anterior y el banco aplicó después ("traído") cuenta en
+   este periodo y no como arrastre (vale también para estados de cuenta). Lo que el
+   banco todavía no aplica sale como "todavía no los aplica el banco".
+2. Registrar pagos que faltan. 3. Cuotas, minicuotas y financiamientos.
+4. Varios estados de cuenta en orden. 5. Deshacer guardado en la base.
+6. Alta de tarjeta desde estado de cuenta. 7. Categorías con IA.
+
 ## Paso 1 — Leer y comprobar (hecho)
 
 | Pieza | Archivo |

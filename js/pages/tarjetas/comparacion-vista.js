@@ -56,6 +56,21 @@ function grupo(id, titulo, sub, items, pintar) {
 
 const compras = (n) => (n === 1 ? '1 compra' : `${n} compras`);
 
+/* Lo que la app tiene en los últimos días y el banco todavía no: en un estado de
+   cuenta, sale en el siguiente; en los movimientos recientes, está en proceso. */
+const SIGUIENTE = {
+  estado: { titulo: 'Del corte siguiente en el banco',
+    sub: 'Ya los tienes y están bien. Los hiciste en los últimos días del corte, pero el banco los '
+      + 'aplicó después: saldrán en tu próximo estado de cuenta.',
+    veredicto: 'que hiciste en los últimos días del corte y que el banco aplicó después: van a salir '
+      + 'en tu próximo estado de cuenta.' },
+  recientes: { titulo: 'Todavía no los aplica el banco',
+    sub: 'Ya los tienes y están bien. Son de los últimos días y el banco todavía los tiene en proceso '
+      + '(en tránsito): aparecerán en tus movimientos en uno o dos días.',
+    veredicto: 'de los últimos días que el banco todavía tiene en proceso: aparecerán en uno o dos días.' },
+};
+const siguiente = (r) => SIGUIENTE[r.tipo] ?? SIGUIENTE.estado;
+
 function veredicto(r) {
   const hayDiferencias = r.faltan.length + r.sobran.length + r.distintos.length > 0;
   const soloDelSiguiente = !hayDiferencias && r.arrastre === 0 && r.sinExplicar === 0
@@ -63,8 +78,7 @@ function veredicto(r) {
   if (soloDelSiguiente) {
     return `<p class="pos" style="font-size:13px">${icono('check', 13)} Tu app está bien.</p>
       <p class="tenue" style="font-size:12.5px">La diferencia es solo de ${compras(r.delSiguiente.length)}
-      que hiciste en los últimos días del corte y que el banco aplicó después: van a salir en tu
-      próximo estado de cuenta.</p>`;
+      ${siguiente(r).veredicto}</p>`;
   }
   if (r.diferencia === 0 && !hayDiferencias) {
     return `<p class="pos" style="font-size:13px">${icono('check', 13)} La app cuadra con el banco
@@ -84,7 +98,8 @@ function cabecera(r) {
   const cuadra = r.diferencia === 0;
   return `
     <div class="card card-plana pila-sm">
-      <p style="font-weight:550">Al corte del ${formatearFecha(r.periodo.hasta)}</p>
+      <p style="font-weight:550">${r.tipo === 'recientes' ? `Hoy, ${formatearFecha(r.periodo.hasta)}`
+        : `Al corte del ${formatearFecha(r.periodo.hasta)}`}</p>
       <p class="tenue" style="font-size:13px">La app dice ${textoMonto(r.saldoApp)} y el banco
         ${textoMonto(r.saldoBanco)}${cuadra ? '.' : `: diferencia de ${textoMonto(r.diferencia, { signo: true })}.`}</p>
       ${veredicto(r)}
@@ -98,15 +113,13 @@ function cabecera(r) {
 export function pintarComparacion(r) {
   return `
     ${cabecera(r)}
-    ${grupo('faltan', 'Faltan en la app', 'Están en el estado de cuenta y no en tus movimientos.',
+    ${grupo('faltan', 'Faltan en la app', 'Están en el banco y no en tus movimientos.',
             r.faltan, filaFalta)}
     ${grupo('distintos', 'Distintos', 'Están en los dos, pero con otro monto, fecha o cuota.',
             r.distintos, filaDistinta)}
-    ${grupo('siguiente', 'Del corte siguiente en el banco',
-            'Ya los tienes y están bien. Los hiciste en los últimos días del corte, pero el banco '
-            + 'los aplicó después: saldrán en tu próximo estado de cuenta.', r.delSiguiente, filaSobra)}
+    ${grupo('siguiente', siguiente(r).titulo, siguiente(r).sub, r.delSiguiente, filaSobra)}
     ${grupo('sobran', 'Sobran en la app',
-            'Están en tus movimientos de este corte y no en el estado de cuenta: revisa si se '
+            'Están en tus movimientos y no en el banco: revisa si se '
             + 'registraron dos veces, si son de otra tarjeta o si tienen otra fecha.', r.sobran, filaSobra)}
     ${grupo('iguales', 'Iguales', 'Coinciden en monto y fecha.', r.emparejados,
             (e) => fila(escapar(e.linea.concepto), subIgual(e), firmado(e.linea)))}

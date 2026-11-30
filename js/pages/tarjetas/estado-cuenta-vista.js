@@ -7,13 +7,24 @@ import { formatearFecha } from '../../calc/fechas.js';
 import { icono } from '../../iconos/render.js';
 import { renglon } from './detalle-desglose.js';
 
+/* Un estado de cuenta va de saldo anterior a saldo al corte; los movimientos
+   recientes, del saldo al último corte al saldo actual. */
+const TEXTOS = {
+  estado: { inicio: 'Saldo anterior', fin: 'Saldo al corte del banco', contra: 'el saldo al corte del banco',
+            titulo: (l) => (l.fecha_corte ? ` · corte del ${formatearFecha(l.fecha_corte)}` : '') },
+  recientes: { inicio: 'Saldo al último corte', fin: 'Saldo actual del banco', contra: 'el saldo actual del banco',
+               titulo: (l) => ` · movimientos recientes${l.fecha_corte
+                 ? ` desde el ${formatearFecha(l.fecha_corte)}` : ''}` },
+};
+const textos = (lectura) => TEXTOS[lectura.tipo] ?? TEXTOS.estado;
+
 function veredicto(revision, lectura) {
   if (revision.cuadra) {
     const delPie = revision.interesesDelPie > 0
       ? `<p class="tenue-2" style="font-size:12.5px">Los intereses (${textoMonto(revision.interesesDelPie)})
           se tomaron del pie del documento.</p>` : '';
     return `<p class="pos" style="font-size:13px">${icono('check', 13)}
-      Lo leído cuadra con el saldo al corte del banco.</p>${delPie}`;
+      Lo leído cuadra con ${textos(lectura).contra}.</p>${delPie}`;
   }
   const sobra = revision.diferencia > 0;
   return `<p class="warn" style="font-size:13px">${icono('alerta', 13)}
@@ -26,13 +37,12 @@ function veredicto(revision, lectura) {
 function resumen(lectura, revision) {
   return `
     <div class="card card-plana pila-sm">
-      <p style="font-weight:550">${escapar(lectura.banco ?? 'Estado de cuenta')}${
-        lectura.fecha_corte ? ` · corte del ${formatearFecha(lectura.fecha_corte)}` : ''}</p>
-      ${renglon('Saldo anterior', lectura.saldo_anterior)}
+      <p style="font-weight:550">${escapar(lectura.banco ?? 'Estado de cuenta')}${textos(lectura).titulo(lectura)}</p>
+      ${renglon(textos(lectura).inicio, lectura.saldo_anterior)}
       ${renglon('Cargos', revision.cargos, '+')}
       ${renglon('Pagos y créditos', revision.creditos, '−', 'pos')}
       ${revision.intereses > 0 ? renglon('Intereses fuera de la lista', revision.intereses, '+') : ''}
-      ${renglon('<strong>Saldo al corte del banco</strong>', lectura.saldo_al_corte)}
+      ${renglon(`<strong>${textos(lectura).fin}</strong>`, lectura.saldo_al_corte)}
       ${lectura.pago_contado !== null ? renglon('Pago de contado', lectura.pago_contado) : ''}
       ${lectura.fecha_limite_pago ? `<p class="tenue-2" style="font-size:12.5px">
         Fecha límite: ${formatearFecha(lectura.fecha_limite_pago)}</p>` : ''}
