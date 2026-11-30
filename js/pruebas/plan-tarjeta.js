@@ -109,3 +109,26 @@ describir('plan — gastos variables con tarjeta', (caso) => {
     igual(linea.map((e) => `${e.nombre} ${e.fecha} ${e.monto}`), ['Pago BBVA 2026-11-05 25']);
   });
 });
+
+/* Pasó el 29/nov con BAC: el crédito de minicuotas ya pagó lo del corte
+   anterior, y el plan lo volvía a restar del ciclo abierto ($116.12 en vez de
+   $457.28 + las cuotas). Lo ya ocurrido del ciclo abierto sale de
+   calcularDeuda(), que aplica los créditos a lo más viejo primero. */
+describir('plan — el ciclo abierto usa la deuda de la tarjeta', (caso) => {
+  const tarjeta = { id: 'bbva', nombre: 'BBVA', dia_corte: 15, dia_limite_pago: 5, limite_credito: 5000 };
+  const mov = (tipo, monto, fecha, extra = {}) => ({ tipo, monto, fecha, tarjeta_id: 'bbva', ...extra });
+  const proyectar = (movs) => eventosDeTarjeta(tarjeta, movs, [], '2026-09-20', '2026-11-30')
+    .map((e) => `${e.fecha} ${e.monto}`);
+
+  caso('un crédito que ya pagó el corte anterior no se resta otra vez', () => {
+    // 150 de crédito: 100 al corte de sep y 50 a lo del ciclo abierto (80) → quedan 30 + cuota 30.
+    igual(proyectar([mov('egreso', 100, '2026-09-10'), mov('ingreso', 150, '2026-09-16'),
+                     mov('egreso', 80, '2026-09-18'), mov('egreso', 30, '2026-10-01', { cuota_num: 2 })]),
+          ['2026-11-05 60']);
+  });
+
+  caso('un pago hecho en el ciclo abierto baja lo que se proyecta', () => {
+    const pago = { tipo: 'transferencia', monto: 50, fecha: '2026-09-19', tarjeta_destino_id: 'bbva' };
+    igual(proyectar([mov('egreso', 80, '2026-09-18'), pago]), ['2026-11-05 30']);
+  });
+});

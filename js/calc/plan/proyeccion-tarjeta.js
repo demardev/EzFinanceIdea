@@ -37,7 +37,7 @@ export function eventosDeTarjeta(tarjeta, movimientos, gastosFijosDeTarjeta, hoy
   }
 
   const previstos = { movimientos, gastosFijos: gastosFijosDeTarjeta, variables, escenarioGastos };
-  eventos.push(...cortesFuturos(tarjeta, previstos, ciclo, hasta, comoPago));
+  eventos.push(...cortesFuturos(tarjeta, previstos, { ...ciclo, deuda }, hasta, comoPago));
   return eventos;
 }
 
@@ -49,15 +49,26 @@ function variablesDelTramo(variables, escenario, desde, hasta) {
   return variables.map((v) => redondear((montoDe(v, escenario) * dias) / 30));
 }
 
+/* Lo ya ocurrido del ciclo abierto sale de calcularDeuda() (nuevoCiclo), que ya
+   aplicó pagos, reembolsos y créditos de minicuotas a lo más viejo primero. Si
+   se sumaran los movimientos del tramo, un crédito que pagó el corte anterior
+   se restaría otra vez. Del tramo solo se agrega lo que todavía no ocurre. */
+function yaDelCiclo(movimientos, ciclo, corte) {
+  if (corte !== ciclo.fechaUltimoCorte) return { base: 0, movimientos };
+  return { base: sumar(ciclo.deuda.nuevoCiclo, -ciclo.deuda.saldoAFavor),
+           movimientos: movimientos.filter((m) => m.fecha > ciclo.hoy) };
+}
+
 /** Lo que cobrará cada corte siguiente que venza dentro del horizonte. */
 function cortesFuturos(tarjeta, previstos, ciclo, hasta, comoPago) {
-  const { movimientos, gastosFijos, variables, escenarioGastos } = previstos;
+  const { gastosFijos, variables, escenarioGastos } = previstos;
   const eventos = [];
   let corte = ciclo.fechaUltimoCorte;
   let siguiente = ciclo.fechaProximoCorte;
   let vence = limiteDePago(siguiente, tarjeta.dia_limite_pago);
 
   while (vence <= hasta) {
+    const { base, movimientos } = yaDelCiclo(previstos.movimientos, ciclo, corte);
     const delTramo = movimientos.filter((m) => m.fecha > corte && m.fecha <= siguiente);
     const cargos = delTramo.filter((m) => m.tipo === 'egreso' && m.tarjeta_id === tarjeta.id);
     const reembolsos = delTramo.filter((m) => esReembolso(m) && m.tarjeta_id === tarjeta.id);
@@ -68,7 +79,7 @@ function cortesFuturos(tarjeta, previstos, ciclo, hasta, comoPago) {
 
     const estimados = variablesDelTramo(variables, escenarioGastos,
                                         corte > ciclo.hoy ? corte : ciclo.hoy, siguiente);
-    const monto = Math.max(0, sumar(...cargos.map((m) => m.monto), ...recurrentes,
+    const monto = Math.max(0, sumar(base, ...cargos.map((m) => m.monto), ...recurrentes,
                                     ...estimados, ...reembolsos.map((m) => -m.monto)));
     if (monto > 0) eventos.push(comoPago(monto, vence, `corte del ${siguiente}`));
 
