@@ -35,7 +35,13 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
 2. **Pagos que faltan (hecho).** Ya no son "manual": `agregar_pago` propone la
    transferencia a la tarjeta con la cuenta de pago de la tarjeta, o pide elegirla
    (`pideCuenta`); sin cuenta no se puede aplicar. Categoría "Pago de tarjeta".
-3. Cuotas, minicuotas y financiamientos.
+3. **Cuotas, minicuotas y financiamientos (hecho).** Una cuota del banco sin su compra
+   → `crear_compra_cuotas` (monto = cuota × plazo, primera cuota donde la pone el banco,
+   las anteriores como ya pagadas). Créditos "CR MINICUOTAS" + "DB COMISION" →
+   `crear_traslado` con las compras originales de esos montos (el usuario elige el
+   plazo). `js/calc/arreglos-cuotas.js`. La pestaña "Financiamientos" se lee
+   (`tipo: 'financiamientos'`, se comprueba con su total) y se compara con las compras
+   a cuotas: cuántas van y cuánto falta (`js/calc/financiamientos.js`).
 4. Varios estados de cuenta en orden. 5. Deshacer guardado en la base.
 6. Alta de tarjeta desde estado de cuenta. 7. Categorías con IA.
 

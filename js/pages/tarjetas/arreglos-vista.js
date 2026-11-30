@@ -9,6 +9,7 @@ import { campoInterruptor, campoSelect } from '../../ui/campos.js';
 import { icono } from '../../iconos/render.js';
 
 const f = (iso) => formatearFecha(iso);
+const PLAZOS = [3, 6, 9, 12, 18, 24, 36, 48];
 const n = (a) => `«${escapar(a.nombre)}»`;
 
 const TEXTO = {
@@ -18,6 +19,13 @@ const TEXTO = {
   corregir_monto: (a) => [`Corregir el monto de ${n(a)}`,
     `${textoMonto(a.antes.monto)} → ${textoMonto(a.cambios.monto)}`],
   mover_fecha: (a) => [`Cambiar la fecha de ${n(a)}`, `${f(a.antes.fecha)} → ${f(a.cambios.fecha)}`],
+  crear_compra_cuotas: (a) => [`Crear la compra a cuotas ${n(a)}`,
+    `${textoMonto(a.compra.monto_total)} en ${a.compra.num_cuotas} cuotas, primera el `
+      + `${f(a.compra.fecha_primera_cuota)}; las ${a.compra.cuotas_pagadas} anteriores como ya pagadas. `
+      + 'El monto sale de la cuota: si tu compra fue de otro, corrígelo después.'],
+  crear_traslado: (a) => [`Pasar ${a.ids.length} compras a minicuotas`,
+    `${textoMonto(a.traslado.monto_total)}${a.traslado.interes ? ` + comisión ${textoMonto(a.traslado.interes)}` : ''}`
+      + `, primera cuota el ${f(a.traslado.fecha_primera_cuota)}. Elige el plazo que te dio el banco.`],
   agregar_pago: (a) => [`Registrar el pago de ${textoMonto(a.fila.monto)}`,
     `El ${f(a.fila.fecha)}, a la tarjeta. Elige de qué cuenta salió: el banco no lo dice.`],
   fijar_primera_cuota: (a) => [`Mover las cuotas de ${n(a)}`,
@@ -31,6 +39,10 @@ function casilla(a, cuentas) {
   const [etiqueta, ayuda] = TEXTO[a.tipo](a);
   const marcada = campoInterruptor({ nombre: `arreglo_${a.id}`, etiqueta, ayuda,
                                      activo: !a.pideCuenta || Boolean(a.fila.cuenta_id) });
+  if (a.pidePlazo) {
+    return marcada + campoSelect({ nombre: `plazo_${a.id}`, etiqueta: 'Plazo', valor: String(a.traslado.num_cuotas),
+      opciones: PLAZOS.map((p) => [String(p), `${p} meses`]) });
+  }
   if (!a.pideCuenta) return marcada;
   return marcada + campoSelect({ nombre: `cuenta_${a.id}`, etiqueta: 'Sale de', valor: a.fila.cuenta_id ?? '',
     opciones: [['', 'Elige la cuenta'], ...cuentas.map((c) => [c.id, c.nombre])] });

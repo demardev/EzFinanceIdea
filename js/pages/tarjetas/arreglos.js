@@ -3,7 +3,18 @@
    movimiento, editarCompra() para mover las cuotas— y deja anotado cómo
    volver atrás. Si uno falla, se para: lo aplicado hasta ahí se puede deshacer. */
 
-import { editarCompra } from './compras.js';
+import { editarCompra, crearCompra } from './compras.js';
+import { crearTraslado } from './minicuotas.js';
+
+/* Una compra a cuotas o un traslado nuevos: deshacer es borrar la compra (sus
+   cuotas se van en cascada y las compras originales vuelven a ser normales). */
+async function crearConCuotas(contexto, tarjeta, arreglo) {
+  const { tarjeta_id: _t, ...datos } = arreglo.compra ?? arreglo.traslado;
+  const creada = arreglo.compra
+    ? await crearCompra(contexto, tarjeta, datos)
+    : await crearTraslado(contexto, tarjeta, datos, arreglo.ids);
+  return () => contexto.compras.eliminar(creada.id);
+}
 
 /** Aplica UNO y devuelve cómo deshacerlo. */
 async function aplicarUno(contexto, tarjeta, arreglo, compras) {
@@ -16,6 +27,7 @@ async function aplicarUno(contexto, tarjeta, arreglo, compras) {
     await movimientos.actualizar(arreglo.movimientoId, arreglo.cambios);
     return () => movimientos.actualizar(arreglo.movimientoId, arreglo.antes);
   }
+  if (arreglo.compra || arreglo.traslado) return crearConCuotas(contexto, tarjeta, arreglo);
   return moverCuotas(contexto, tarjeta, arreglo, compras.find((c) => c.id === arreglo.compraId));
 }
 

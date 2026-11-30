@@ -11,7 +11,8 @@ import { aviso } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
 import { abrirFormMinicuotas } from './minicuotas-form.js';
 
-async function crearTraslado({ compras, movimientos }, tarjeta, fila, ids) {
+/** También lo usa el asistente (arreglos.js). @returns el traslado creado */
+export async function crearTraslado({ compras, movimientos }, tarjeta, fila, ids) {
   const traslado = await compras.crear({ ...fila, tarjeta_id: tarjeta.id });
   try {
     await movimientos.crearVarios(generarTraslado(traslado));
@@ -22,6 +23,7 @@ async function crearTraslado({ compras, movimientos }, tarjeta, fila, ids) {
     throw e;
   }
   aviso(`${plural(ids.length, 'compra pasada', 'compras pasadas')} a ${traslado.num_cuotas} minicuotas.`);
+  return traslado;
 }
 
 /** Abre el formulario con las compras del corte abierto y del recién cerrado. */

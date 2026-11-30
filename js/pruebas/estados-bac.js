@@ -85,3 +85,17 @@ export const RECIENTES = {
     c('2026-11-16', 'APPLE.COM/BILL', 8.99), c('2026-11-16', 'FS *SUPERCELLSTORE', 18.48),
   ],
 };
+
+/* La pestaña "Financiamientos" de BAC el 18/nov/2026. */
+const fin = (fecha, concepto, cuota_actual, cuotas_total, monto_cuota, saldo_inicial, saldo_faltante) =>
+  ({ fecha, concepto, cuota_actual, cuotas_total, monto_cuota, saldo_inicial, saldo_faltante });
+export const FINANCIAMIENTOS = {
+  ...base, tipo_documento: 'financiamientos', fecha_corte: null, fecha_limite_pago: null,
+  saldo_anterior: null, saldo_al_corte: null, intereses_fuera_de_lista: 0, pago_contado: null,
+  movimientos: [], total_financiamientos: 752.16,
+  financiamientos: [
+    fin('2025-10-29', 'COMPRA EN CUOTA ISHOP EL SALV', 12, 36, 9.97, 359.00, 239.36),
+    fin('2026-06-09', 'MINICUOTA 0% 6M', 5, 6, 43.62, 261.72, 43.62),
+    fin('2026-11-13', 'MINICUOTA 0% 12M', 0, 12, 39.09, 469.18, 469.18),
+  ],
+};

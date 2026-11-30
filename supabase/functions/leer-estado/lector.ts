@@ -18,6 +18,10 @@ de página: los estados de cuenta suelen poner cifras importantes fuera de la ta
 - tipo_documento: "estado_de_cuenta" si es el estado de cuenta de un corte (trae fecha de corte
   y saldo al corte). "movimientos_recientes" si son los movimientos desde el último corte
   (por ejemplo las pantallas "Movimientos recientes" o "Consulta de saldo" de la banca en línea).
+  "financiamientos" si es la lista de compras a cuotas (por ejemplo la pestaña "Financiamientos"):
+  llena "financiamientos" (una por compra: fecha, concepto, cuota_actual = cuotas que van,
+  cuotas_total, monto_cuota, saldo_inicial, saldo_faltante) y "total_financiamientos";
+  deja saldos en null y movimientos vacío. En los otros tipos, financiamientos va vacío.
 - Puede venir en varias imágenes o páginas del MISMO documento: júntalas en una sola lectura,
   sin repetir líneas que se vean en dos capturas.
 - saldo_anterior y saldo_al_corte son los saldos de inicio y fin del documento:
@@ -52,6 +56,17 @@ const montoConEtiqueta = {
   required: ['concepto', 'monto'],
   properties: { concepto: { type: 'string' }, monto: { type: 'number' } },
 };
+const financiamiento = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['fecha', 'concepto', 'cuota_actual', 'cuotas_total', 'monto_cuota', 'saldo_inicial',
+             'saldo_faltante'],
+  properties: {
+    fecha: fechaONull, concepto: { type: 'string' }, cuota_actual: { type: 'integer' },
+    cuotas_total: { type: 'integer' }, monto_cuota: { type: 'number' },
+    saldo_inicial: { type: 'number' }, saldo_faltante: { type: 'number' },
+  },
+};
 /* El orden importa: la IA llena los campos en este orden, así que primero
    recorre la tabla y el pie, y solo al final decide los intereses. */
 const ESQUEMA = {
@@ -59,10 +74,11 @@ const ESQUEMA = {
   additionalProperties: false,
   required: ['es_estado_de_cuenta', 'tipo_documento', 'banco', 'moneda', 'fecha_corte', 'fecha_limite_pago',
              'saldo_anterior', 'saldo_al_corte', 'pago_contado', 'movimientos',
-             'montos_fuera_de_lista', 'intereses_fuera_de_lista'],
+             'montos_fuera_de_lista', 'intereses_fuera_de_lista', 'financiamientos',
+             'total_financiamientos'],
   properties: {
     es_estado_de_cuenta: { type: 'boolean' },
-    tipo_documento: { type: 'string', enum: ['estado_de_cuenta', 'movimientos_recientes'] },
+    tipo_documento: { type: 'string', enum: ['estado_de_cuenta', 'movimientos_recientes', 'financiamientos'] },
     banco: { type: ['string', 'null'] },
     moneda: { type: ['string', 'null'] },
     fecha_corte: fechaONull,
@@ -86,6 +102,8 @@ const ESQUEMA = {
     },
     montos_fuera_de_lista: { type: 'array', items: montoConEtiqueta },
     intereses_fuera_de_lista: { type: 'number' },
+    financiamientos: { type: 'array', items: financiamiento },
+    total_financiamientos: { type: ['number', 'null'] },
   },
 };
 

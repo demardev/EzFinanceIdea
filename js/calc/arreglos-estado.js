@@ -10,6 +10,7 @@
 import { sumarMeses } from './fechas.js';
 import { fechaDeCuota } from './fecha-cuota.js';
 import { emparejarEstado } from './emparejar-estado.js';
+import { compraDeCuota, trasladoDeFaltas, aplicarCreacion } from './arreglos-cuotas.js';
 
 const NOTA = 'Agregado por el asistente desde el estado de cuenta';
 const SIN_RUTEO = { cuenta_id: null, cuenta_destino_id: null, tarjeta_destino_id: null };
@@ -45,7 +46,10 @@ function agregarPago(linea, entrada) {
 /** Lo que falta en la app: un cargo, un reembolso o un pago nuevo, o manual con su razón. */
 function arregloDeFalta({ linea }, entrada) {
   const { tarjeta, categorias } = entrada;
-  if (linea.cuota) return { manual: 'Es una cuota que la app no tiene: revisa esa compra a cuotas.' };
+  if (linea.cuota) {
+    return compraDeCuota(linea, entrada)
+      ?? { manual: 'Es una cuota que la app no tiene, pero ya hay una compra parecida: revísala.' };
+  }
   if (linea.sentido === 'credito' && /minicuota/i.test(linea.concepto)) {
     return { manual: 'Es un crédito de minicuotas: pasa esas compras a minicuotas desde la tarjeta.' };
   }
@@ -119,7 +123,12 @@ export function proponerArreglos(resultado, entrada) {
       arreglos.push({ ...arreglo, id: `a${arreglos.length + 1}` });
     }
   };
-  resultado.faltan.forEach((f) => anotar(f, arregloDeFalta(f, entrada)));
+  /* Los créditos de minicuotas (y su comisión) van juntos, como un traslado. */
+  const traslado = trasladoDeFaltas(resultado.faltan, entrada);
+  if (traslado.arreglo) anotar(null, traslado.arreglo);
+  if (traslado.manual) anotar(traslado.item, traslado);
+  resultado.faltan.filter((f) => !traslado.consumidas.has(f))
+    .forEach((f) => anotar(f, arregloDeFalta(f, entrada)));
   resultado.distintos.forEach((d) => anotar(d, arregloDeDistinto(d, entrada)));
   return { arreglos, manuales };
 }
@@ -130,6 +139,7 @@ export function aplicarEnMemoria(arreglos, { movimientos, compras }) {
   let comps = [...compras];
   for (const a of arreglos) {
     if (a.fila) movs.push({ ...a.fila, id: `nuevo-${a.id}` });
+    if (a.compra || a.traslado) ({ movs, comps } = aplicarCreacion(a, movs, comps));
     if (a.movimientoId) movs = movs.map((m) => (m.id === a.movimientoId ? { ...m, ...a.cambios } : m));
     if (a.compraId) {
       comps = comps.map((c) => (c.id === a.compraId ? { ...c, ...a.cambios } : c));

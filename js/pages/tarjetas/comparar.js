@@ -18,12 +18,18 @@ const BOTON = `
     Comparar con mis movimientos</button>
   <div data-comparacion class="pila" style="margin-top:12px"></div>`;
 
-/** Los marcados, y a cada pago la cuenta elegida en su selector. */
+const valorDe = (zona, nombre) => zona.querySelector(`[name="${nombre}"]`)?.value;
+
+/** Los marcados, con lo elegido en sus selectores: la cuenta de un pago, el plazo de un traslado. */
 const marcadosDe = (zona, arreglos) => arreglos
   .filter((a) => zona.querySelector(`[name="arreglo_${a.id}"]`)?.checked)
-  .map((a) => (a.pideCuenta
-    ? { ...a, fila: { ...a.fila, cuenta_id: zona.querySelector(`[name="cuenta_${a.id}"]`).value || null } }
-    : a));
+  .map((a) => {
+    if (a.pideCuenta) return { ...a, fila: { ...a.fila, cuenta_id: valorDe(zona, `cuenta_${a.id}`) || null } };
+    if (a.pidePlazo) {
+      return { ...a, traslado: { ...a.traslado, num_cuotas: Number(valorDe(zona, `plazo_${a.id}`)) } };
+    }
+    return a;
+  });
 
 const sinCuentaDe = (marcados) => marcados.filter((a) => a.pideCuenta && !a.fila.cuenta_id).length;
 

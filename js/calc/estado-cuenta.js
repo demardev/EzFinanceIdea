@@ -48,6 +48,36 @@ function movimiento(m, i) {
 
 const falta = (valor) => valor === null || valor === undefined;
 
+function entero(valor, donde) {
+  if (!Number.isInteger(valor) || valor < 0) throw new Error(`Cuotas inválidas en ${donde}.`);
+  return valor;
+}
+
+/** Una compra de la pestaña "Financiamientos": cuántas cuotas van y cuánto falta. */
+function financiamiento(f, i) {
+  const donde = `el financiamiento ${i + 1}`;
+  return {
+    fecha: fechaValida(f.fecha, donde), concepto: String(f.concepto ?? '').trim(),
+    cuota_actual: entero(f.cuota_actual, donde), cuotas_total: entero(f.cuotas_total, donde),
+    monto_cuota: numero(f.monto_cuota, donde), saldo_inicial: numero(f.saldo_inicial, donde),
+    saldo_faltante: numero(f.saldo_faltante, donde),
+  };
+}
+
+/** La pestaña de financiamientos (compras a cuotas): se comprueba con su total. */
+function normalizarFinanciamientos(crudo) {
+  if (!Array.isArray(crudo.financiamientos) || !crudo.financiamientos.length) {
+    throw new Error('No se encontraron financiamientos en el documento.');
+  }
+  if (falta(crudo.total_financiamientos)) throw new Error('No se encontró el total de los financiamientos.');
+  return {
+    tipo: 'financiamientos', banco: crudo.banco ? String(crudo.banco).trim() : null,
+    moneda: crudo.moneda ? String(crudo.moneda).trim() : null,
+    financiamientos: crudo.financiamientos.map(financiamiento),
+    total: numero(crudo.total_financiamientos, 'el total'), movimientos: [],
+  };
+}
+
 /**
  * La fecha y los dos saldos con que el documento se comprueba solo.
  * - estado de cuenta: saldo anterior → saldo al corte, con su fecha de corte.
@@ -86,6 +116,7 @@ export function normalizarLectura(crudo) {
   if (crudo.es_estado_de_cuenta === false) {
     throw new Error('Ese documento no parece un estado de cuenta de tarjeta.');
   }
+  if (crudo.tipo_documento === 'financiamientos') return normalizarFinanciamientos(crudo);
   if (!Array.isArray(crudo.movimientos)) throw new Error('La lectura no trae movimientos.');
   const tipo = crudo.tipo_documento === 'movimientos_recientes' ? 'recientes' : 'estado';
   return {
@@ -124,6 +155,11 @@ function interesesDelPie(lectura, faltante) {
  * `interesesDelPie` > 0 cuando hubo que tomar los intereses del pie (se avisa).
  */
 export function revisarLectura(lectura) {
+  if (lectura.tipo === 'financiamientos') {
+    const calculado = sumar(...lectura.financiamientos.map((f) => f.saldo_faltante));
+    const diferencia = redondear(calculado - lectura.total);
+    return { calculado, diferencia, cuadra: diferencia === 0, interesesDelPie: 0 };
+  }
   const total = (sentido) => sumar(...lectura.movimientos
     .filter((m) => m.sentido === sentido).map((m) => m.monto));
   const cargos = total('cargo');

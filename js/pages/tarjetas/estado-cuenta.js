@@ -2,7 +2,8 @@
    PDF, una foto o el texto; la IA lo lee en la Edge Function y aquí se ve lo
    leído con su veredicto: ¿da el saldo al corte del banco? También sirven las
    capturas de "movimientos recientes" + "consulta de saldo", leídas juntas:
-   revisan lo que pasó después del último corte.
+   revisan lo que pasó después del último corte; y la de "Financiamientos",
+   que se compara con las compras a cuotas.
 
    Si cuadra, "Comparar con mis movimientos" dice qué falta, sobra o está
    distinto en ese corte y propone arreglos (comparar.js). Nada se guarda sin
@@ -11,7 +12,10 @@
 import { abrirSheet } from '../../ui/sheet.js';
 import { escapar } from '../../ui/texto.js';
 import { revisarLectura } from '../../calc/estado-cuenta.js';
+import { compararFinanciamientos } from '../../calc/financiamientos.js';
+import { hoyISO } from '../../calc/fechas.js';
 import { pintarLectura } from './estado-cuenta-vista.js';
+import { pintarLecturaFin, pintarComparacionFin } from './financiamientos-vista.js';
 import { conectarComparar } from './comparar.js';
 
 const ACEPTA = 'application/pdf,image/png,image/jpeg,image/webp,text/plain';
@@ -26,7 +30,8 @@ const CUERPO = `
     dé el saldo del banco.</p>
   <p class="tenue" style="font-size:12.5px;margin:0 0 12px">Para revisar lo que pasó después del
     último corte, sube las capturas de tus <strong>movimientos recientes</strong> y de la
-    <strong>consulta de saldo</strong> (saldo al corte y saldo actual) y marca leerlas juntas.</p>
+    <strong>consulta de saldo</strong> (saldo al corte y saldo actual) y marca leerlas juntas. Para tus
+    compras a cuotas, sube la de <strong>Financiamientos</strong>.</p>
   <label class="fila" style="gap:8px;margin:0 0 12px;font-size:13.5px">
     <input type="checkbox" data-estado-juntos> Son partes de un mismo documento: leerlas juntas
     (cuenta como una lectura)</label>
@@ -52,6 +57,20 @@ const mensaje = (texto, clase = 'tenue') =>
 
 const tipoDe = (archivo) => archivo.type || 'text/plain';
 
+/** Debajo de unos financiamientos que cuadran: compararlos con las compras a cuotas de ahora. */
+function conectarFinanciamientos(bloque, lectura, { tarjeta, obtenerDatos }) {
+  bloque.insertAdjacentHTML('beforeend', `
+    <button type="button" class="btn btn-bloque" data-comparar-fin style="margin-top:12px">
+      Comparar con mis compras a cuotas</button><div data-comparacion-fin class="pila" style="margin-top:12px"></div>`);
+  const boton = bloque.querySelector('[data-comparar-fin]');
+  boton.addEventListener('click', () => {
+    const { compras, movimientos } = obtenerDatos();
+    bloque.querySelector('[data-comparacion-fin]').innerHTML = pintarComparacionFin(
+      compararFinanciamientos(lectura, { tarjeta, compras, movimientos, hoy: hoyISO() }));
+    boton.remove();
+  });
+}
+
 /** Uno: su propia lectura. Varios: partes de un mismo documento, una sola lectura. */
 async function pedirLectura({ asistente }, archivos) {
   if (archivos.length === 1) return asistente.leerEstado(await aBase64(archivos[0]), tipoDe(archivos[0]));
@@ -69,6 +88,11 @@ async function leer(ctx, archivos, bloque) {
   try {
     const { lectura, quedan } = await pedirLectura(ctx.contexto, archivos);
     const revision = revisarLectura(lectura);
+    if (lectura.tipo === 'financiamientos') {
+      bloque.innerHTML = pintarLecturaFin(lectura, revision, quedan);
+      if (revision.cuadra) conectarFinanciamientos(bloque, lectura, ctx);
+      return;
+    }
     bloque.innerHTML = pintarLectura(lectura, revision, quedan);
     if (revision.cuadra) conectarComparar(bloque, lectura, ctx);
   } catch (e) {
