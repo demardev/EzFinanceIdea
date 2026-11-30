@@ -11,6 +11,7 @@ import { sumarMeses } from './fechas.js';
 import { fechaDeCuota } from './fecha-cuota.js';
 import { emparejarEstado } from './emparejar-estado.js';
 import { compraDeCuota, trasladoDeFaltas, aplicarCreacion } from './arreglos-cuotas.js';
+import { confirmarDeBandeja } from './arreglos-bandeja.js';
 
 const NOTA = 'Agregado por el asistente desde el estado de cuenta';
 const SIN_RUTEO = { cuenta_id: null, cuenta_destino_id: null, tarjeta_destino_id: null };
@@ -58,6 +59,10 @@ function arregloDeFalta({ linea }, entrada) {
   if (linea.sentido === 'credito' && !devolucion && /\bpago\b/i.test(linea.concepto)) {
     return agregarPago(linea, entrada);
   }
+  /* Si ya está en "Por confirmar", se confirma eso en vez de crear otro igual. */
+  const deBandeja = !linea.esInteres
+    && confirmarDeBandeja(linea, entrada.porConfirmar ?? [], tarjeta, entrada.usadosBandeja);
+  if (deBandeja) return deBandeja;
   const cargo = linea.sentido === 'cargo';
   const fila = {
     tipo: cargo ? 'egreso' : 'ingreso', monto: linea.monto, ...SIN_RUTEO, tarjeta_id: tarjeta.id,
@@ -111,10 +116,12 @@ function arregloDeDistinto({ linea, movimiento, motivo }, entrada) {
 
 /**
  * @param resultado de emparejarEstado()
- * @param entrada   { lectura, tarjeta, movimientos, compras, categorias, hoy }
+ * @param entradaSola { lectura, tarjeta, movimientos, compras, categorias, hoy, porConfirmar? }
+ *                    porConfirmar: [{ ids, borrador }] de "Por confirmar" (calc/arreglos-bandeja.js)
  * @returns { arreglos: [...], manuales: [{ item, motivo }] }
  */
-export function proponerArreglos(resultado, entrada) {
+export function proponerArreglos(resultado, entradaSola) {
+  const entrada = { ...entradaSola, usadosBandeja: new Set() };
   const arreglos = [];
   const manuales = [];
   const anotar = (item, arreglo) => {

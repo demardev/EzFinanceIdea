@@ -62,6 +62,12 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
    `categorizar.ts`, 1 lectura) las propone para lo que no tiene; el código solo acepta
    categorías que existen y son del tipo correcto (`js/calc/categorias-ia.js`).
 
+**Por confirmar (29/nov).** Si lo que falta en la app está en "Por confirmar" (mismo
+monto, ±3 días, de esta tarjeta o sin tarjeta sabida), se propone `confirmar_bandeja`:
+se registra con el comercio y la categoría del borrador del Resumen y sale de la bandeja
+(`js/calc/arreglos-bandeja.js`, `js/pages/tarjetas/por-confirmar.js`). Lo de esta tarjeta
+en Por confirmar que el banco todavía no trae se avisa (compras en proceso).
+
 Pendiente después de las fases: emparejar con IA conceptos que no se parecen (2.2),
 el modo B del alta (crear también las líneas del estado de cuenta), revisar cómo
 recalcula BAC el pago de contado tras un traslado, y el chat sobre la tarjeta.

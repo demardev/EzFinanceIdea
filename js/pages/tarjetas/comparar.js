@@ -7,13 +7,15 @@ import { emparejarEstado } from '../../calc/emparejar-estado.js';
 import { proponerArreglos, comprobarArreglos } from '../../calc/arreglos-estado.js';
 import { esTarjetaNueva, proponerAlta, comprobarAlta } from '../../calc/alta-desde-estado.js';
 import { itemsParaCategorizar } from '../../calc/categorias-ia.js';
+import { porConfirmarSinBanco } from '../../calc/arreglos-bandeja.js';
+import { porConfirmarDe } from './por-confirmar.js';
 import { hoyISO, formatearFecha } from '../../calc/fechas.js';
 import { confirmar } from '../../ui/confirmar.js';
 import { aviso, avisoError } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
 import { pintarComparacion } from './comparacion-vista.js';
 import { pintarArreglos, pintarComprobacion, pintarAplicado, pintarAlta,
-         pintarComprobacionAlta } from './arreglos-vista.js';
+         pintarComprobacionAlta, pintarPorConfirmar } from './arreglos-vista.js';
 import { aplicarArreglos } from './arreglos.js';
 
 const BOTON = `
@@ -116,7 +118,8 @@ function conectarSugerir(zona, arreglos, ctx, categorias) {
 
 function conectarAplicar(destino, zona, arreglos, ctx, entrada) {
   zona.querySelector('[data-aplicar]').addEventListener('click', () =>
-    aplicar(zona, arreglos, ctx, entrada, () => comparar(destino, entrada.lectura, ctx)).catch(avisoError));
+    aplicar(zona, arreglos, ctx, entrada, () => comparar(destino, entrada.lectura, ctx).catch(avisoError))
+      .catch(avisoError));
 }
 
 /* Una tarjeta sin nada en la app hasta el corte: empezarla con el estado de cuenta. */
@@ -130,16 +133,19 @@ function mostrarAlta(destino, entrada, ctx) {
 }
 
 /** Compara y pinta comparación + arreglos en `destino`. */
-function comparar(destino, lectura, ctx) {
+async function comparar(destino, lectura, ctx) {
+  const porConfirmar = await porConfirmarDe(ctx.contexto);
   const { movimientos, compras, categorias, cuentas = [], tarjetas = [] } = ctx.obtenerDatos();
   /* La tarjeta recién recargada: un alta le cambia el corte y el saldo inicial. */
   const tarjeta = tarjetas.find((t) => t.id === ctx.tarjeta.id) ?? ctx.tarjeta;
-  const entrada = { lectura, tarjeta, movimientos, compras, categorias, hoy: hoyISO() };
-  destino.recomparar = () => comparar(destino, lectura, ctx);
+  const entrada = { lectura, tarjeta, movimientos, compras, categorias, hoy: hoyISO(), porConfirmar };
+  destino.recomparar = () => comparar(destino, lectura, ctx).catch(avisoError);
   if (esTarjetaNueva(entrada)) return mostrarAlta(destino, entrada, ctx);
   const resultado = emparejarEstado(entrada);
   const propuesta = proponerArreglos(resultado, entrada);
-  destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas, categorias);
+  const enProceso = porConfirmarSinBanco(porConfirmar, propuesta.arreglos.flatMap((a) => a.bandejaIds ?? []), tarjeta);
+  destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas, categorias)
+    + pintarPorConfirmar(enProceso);
   const zona = destino.querySelector('[data-arreglos]');
   if (!zona || !propuesta.arreglos.length) return;
   conectarCasillas(zona, propuesta.arreglos, (marcados, sinCuenta) =>
@@ -155,7 +161,8 @@ export function conectarComparar(bloque, lectura, ctx) {
   bloque.insertAdjacentHTML('beforeend', BOTON);
   const boton = bloque.querySelector('[data-comparar]');
   boton.addEventListener('click', () => {
-    comparar(bloque.querySelector('[data-comparacion]'), lectura, ctx);
-    boton.remove();
+    boton.disabled = true;
+    comparar(bloque.querySelector('[data-comparacion]'), lectura, ctx)
+      .then(() => boton.remove(), (e) => { boton.disabled = false; avisoError(e); });
   });
 }

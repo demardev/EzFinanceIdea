@@ -31,6 +31,8 @@ async function aplicarUno(contexto, tarjeta, arreglo, compras) {
   }
   if (arreglo.fila) {
     const creado = await movimientos.crear(arreglo.fila);
+    /* Confirmado desde Por confirmar: sale de la bandeja, como al confirmarlo en el Resumen. */
+    for (const id of arreglo.bandejaIds ?? []) await contexto.bandeja.eliminar(id);
     return { op: 'eliminar_mov', id: creado.id };
   }
   if (arreglo.movimientoId) {

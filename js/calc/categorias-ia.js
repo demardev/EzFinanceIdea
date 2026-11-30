@@ -5,7 +5,7 @@
    La IA solo propone; aquí se acepta únicamente una categoría que existe y es
    del tipo del movimiento: de egreso para un cargo, de ingreso para un crédito. */
 
-const TIPO_DE = { agregar_cargo: 'egreso', agregar_reembolso: 'ingreso' };
+const TIPO_DE = { agregar_cargo: 'egreso', agregar_reembolso: 'ingreso', confirmar_bandeja: 'egreso' };
 
 /** Lo que se le pregunta: los cargos y créditos que se agregan sin categoría. */
 export function itemsParaCategorizar(arreglos) {

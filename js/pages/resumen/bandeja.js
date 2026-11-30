@@ -22,8 +22,8 @@ import { plural } from '../../ui/texto.js';
 import { icono } from '../../iconos/render.js';
 
 /* El historial solo se consulta para los comercios que aún no tienen
-   categoría confirmada. */
-async function cargarSugerencias(bandeja, items) {
+   categoría confirmada. También lo usa el asistente de tarjetas. */
+export async function cargarSugerencias(bandeja, items) {
   const [origenes, aprendidas] = await Promise.all([bandeja.origenes(), bandeja.aprendidas()]);
   const porBuscar = new Map(items
     .map((i) => [claveDeComercio(i.comercio), i.comercio])

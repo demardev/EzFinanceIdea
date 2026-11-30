@@ -29,6 +29,9 @@ const TEXTO = {
   crear_traslado: (a) => [`Pasar ${a.ids.length} compras a minicuotas`,
     `${textoMonto(a.traslado.monto_total)}${a.traslado.interes ? ` + comisión ${textoMonto(a.traslado.interes)}` : ''}`
       + `, primera cuota el ${f(a.traslado.fecha_primera_cuota)}. Elige el plazo que te dio el banco.`],
+  confirmar_bandeja: (a) => [`Confirmar ${n(a)} de Por confirmar`,
+    `${textoMonto(a.fila.monto)} el ${f(a.fila.fecha)}: ya lo tenías en Por confirmar. Se registra y sale de ahí `
+      + '(si después lo deshaces, se borra el movimiento pero no vuelve a Por confirmar).'],
   agregar_pago: (a) => [`Registrar el pago de ${textoMonto(a.fila.monto)}`,
     `El ${f(a.fila.fecha)}, a la tarjeta. Elige de qué cuenta salió: el banco no lo dice.`],
   fijar_primera_cuota: (a) => [`Mover las cuotas de ${n(a)}`,
@@ -37,7 +40,7 @@ const TEXTO = {
         : ` · ya pagadas: ${a.antes.cuotas_pagadas} → ${a.cambios.cuotas_pagadas}`}`],
 };
 
-const TIPO_DE_FILA = { agregar_cargo: 'egreso', agregar_reembolso: 'ingreso' };
+const TIPO_DE_FILA = { agregar_cargo: 'egreso', agregar_reembolso: 'ingreso', confirmar_bandeja: 'egreso' };
 
 /* Lo que se agrega lleva su categoría: la que trae o la que elijas (o sugiera la IA). */
 function selectorCategoria(a, categorias) {
@@ -151,5 +154,17 @@ export function pintarComprobacionAlta({ saldoApp, saldoBanco, cuadra }, marcado
         banco (${textoMonto(saldoBanco)}).</p>`
     : `<p class="warn" style="font-size:13px">${icono('alerta', 13)} Con esto la app diría ${textoMonto(saldoApp)}
         al corte y el banco ${textoMonto(saldoBanco)}.</p>`;
+}
+
+/** Lo de esta tarjeta en Por confirmar que el banco todavía no trae: en proceso. */
+export function pintarPorConfirmar(enProceso) {
+  if (!enProceso.length) return '';
+  const filas = enProceso.map(({ borrador }) => `<li>${escapar(borrador.descripcion)}: ${textoMonto(borrador.monto)}
+    el ${f(borrador.fecha)}</li>`).join('');
+  return `<div class="card card-plana pila-sm">
+    <p style="font-weight:550">En Por confirmar</p>
+    <p class="tenue" style="font-size:12.5px">De esta tarjeta tienes estas en Por confirmar que el banco todavía
+      no trae (seguramente están en proceso). Confírmalas desde el Resumen para que la app las cuente.</p>
+    <ul class="tenue" style="font-size:12.5px;padding-left:16px;list-style:disc">${filas}</ul></div>`;
 }
 
