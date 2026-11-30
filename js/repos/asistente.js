@@ -13,6 +13,10 @@ export function repoAsistente(cliente) {
     /** Varias partes de un mismo documento (capturas, páginas) en una sola lectura. */
     leerJuntos: (archivos) => cliente.funcion('leer-estado', { archivos }),
 
+    /** Categorías sugeridas por la IA (cuenta como una lectura). @returns { categorias, quedan } */
+    sugerirCategorias: (items, categorias) =>
+      cliente.funcion('leer-estado', { accion: 'categorizar', items, categorias }),
+
     /* Lotes de arreglos aplicados, para deshacerlos (sql/18_asistente_cambios.sql). */
     listarCambios: (tarjetaId) => cliente.seleccionar('asistente_cambios',
       { tarjeta_id: `eq.${tarjetaId}`, order: 'creado.desc' }),

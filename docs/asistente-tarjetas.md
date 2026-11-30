@@ -57,7 +57,14 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
    que la app deba al corte lo mismo que el banco (`js/calc/alta-desde-estado.js`).
    Avisa si el estado de cuenta es viejo y que el día límite puede estar corrido. El
    modo B (crear también las líneas del estado de cuenta) no se hizo.
-7. Categorías con IA.
+7. **Categorías con IA (hecho).** Lo que se agrega lleva un selector de categoría (solo las
+   de su tipo). "Sugerir categorías con IA" (acción `categorizar` de `leer-estado`,
+   `categorizar.ts`, 1 lectura) las propone para lo que no tiene; el código solo acepta
+   categorías que existen y son del tipo correcto (`js/calc/categorias-ia.js`).
+
+Pendiente después de las fases: emparejar con IA conceptos que no se parecen (2.2),
+el modo B del alta (crear también las líneas del estado de cuenta), revisar cómo
+recalcula BAC el pago de contado tras un traslado, y el chat sobre la tarjeta.
 
 ## Paso 1 — Leer y comprobar (hecho)
 

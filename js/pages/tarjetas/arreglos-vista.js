@@ -37,8 +37,18 @@ const TEXTO = {
         : ` · ya pagadas: ${a.antes.cuotas_pagadas} → ${a.cambios.cuotas_pagadas}`}`],
 };
 
+const TIPO_DE_FILA = { agregar_cargo: 'egreso', agregar_reembolso: 'ingreso' };
+
+/* Lo que se agrega lleva su categoría: la que trae o la que elijas (o sugiera la IA). */
+function selectorCategoria(a, categorias) {
+  const tipo = TIPO_DE_FILA[a.tipo];
+  if (!tipo) return '';
+  return campoSelect({ nombre: `categoria_${a.id}`, etiqueta: 'Categoría', valor: a.fila.categoria_id ?? '',
+    opciones: [['', 'Sin categoría'], ...categorias.filter((c) => c.tipo === tipo).map((c) => [c.id, c.nombre])] });
+}
+
 /* Un pago se marca solo si ya tiene cuenta (la de pago de la tarjeta). */
-function casilla(a, cuentas) {
+function casilla(a, cuentas, categorias = []) {
   const [etiqueta, ayuda] = TEXTO[a.tipo](a);
   const marcada = campoInterruptor({ nombre: `arreglo_${a.id}`, etiqueta, ayuda,
                                      activo: !a.pideCuenta || Boolean(a.fila.cuenta_id) });
@@ -46,7 +56,7 @@ function casilla(a, cuentas) {
     return marcada + campoSelect({ nombre: `plazo_${a.id}`, etiqueta: 'Plazo', valor: String(a.traslado.num_cuotas),
       opciones: PLAZOS.map((p) => [String(p), `${p} meses`]) });
   }
-  if (!a.pideCuenta) return marcada;
+  if (!a.pideCuenta) return marcada + selectorCategoria(a, categorias);
   return marcada + campoSelect({ nombre: `cuenta_${a.id}`, etiqueta: 'Sale de', valor: a.fila.cuenta_id ?? '',
     opciones: [['', 'Elige la cuenta'], ...cuentas.map((c) => [c.id, c.nombre])] });
 }
@@ -87,14 +97,17 @@ function resumenComprobacion(despues) {
 
 /**
  * @param propuesta de proponerArreglos()
- * @param cuentas   para elegir de dónde salió un pago
+ * @param cuentas    para elegir de dónde salió un pago
+ * @param categorias para elegir la de lo que se agrega
  */
-export function pintarArreglos({ arreglos, manuales }, cuentas = []) {
+export function pintarArreglos({ arreglos, manuales }, cuentas = [], categorias = []) {
   if (!arreglos.length && !manuales.length) return '';
   return `
     <div class="card card-plana pila-sm" data-arreglos>
       <p style="font-weight:550">Arreglos que propongo</p>
-      ${arreglos.length ? `<form data-arreglos-form class="pila-sm">${arreglos.map((a) => casilla(a, cuentas)).join('')}</form>
+      ${arreglos.length ? `<form data-arreglos-form class="pila-sm">${arreglos.map((a) => casilla(a, cuentas, categorias)).join('')}</form>
+        ${arreglos.some((a) => TIPO_DE_FILA[a.tipo]) ? `<button type="button" class="btn btn-bloque" data-sugerir>
+          Sugerir categorías con IA (usa 1 lectura)</button>` : ''}
         <div data-comprobacion></div>
         <button type="button" class="btn btn-primario btn-bloque" data-aplicar>Aplicar los marcados</button>`
         : '<p class="tenue" style="font-size:13px">No hay nada que pueda arreglar solo.</p>'}

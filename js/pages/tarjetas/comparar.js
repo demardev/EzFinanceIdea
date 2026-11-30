@@ -6,9 +6,10 @@
 import { emparejarEstado } from '../../calc/emparejar-estado.js';
 import { proponerArreglos, comprobarArreglos } from '../../calc/arreglos-estado.js';
 import { esTarjetaNueva, proponerAlta, comprobarAlta } from '../../calc/alta-desde-estado.js';
+import { itemsParaCategorizar } from '../../calc/categorias-ia.js';
 import { hoyISO, formatearFecha } from '../../calc/fechas.js';
 import { confirmar } from '../../ui/confirmar.js';
-import { avisoError } from '../../ui/toast.js';
+import { aviso, avisoError } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
 import { pintarComparacion } from './comparacion-vista.js';
 import { pintarArreglos, pintarComprobacion, pintarAplicado, pintarAlta,
@@ -35,7 +36,8 @@ const marcadosDe = (zona, arreglos) => arreglos
     if (a.pidePlazo) {
       return { ...a, traslado: { ...a.traslado, num_cuotas: Number(valorDe(zona, `plazo_${a.id}`)) } };
     }
-    return a;
+    const categoria = valorDe(zona, `categoria_${a.id}`);
+    return categoria === undefined ? a : { ...a, fila: { ...a.fila, categoria_id: categoria || null } };
   });
 
 const sinCuentaDe = (marcados) => marcados.filter((a) => a.pideCuenta && !a.fila.cuenta_id).length;
@@ -87,6 +89,31 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
   });
 }
 
+/** "Sugerir categorías con IA": llena los selectores de lo que no tiene categoría. */
+function conectarSugerir(zona, arreglos, ctx, categorias) {
+  const boton = zona.querySelector('[data-sugerir]');
+  if (!boton) return;
+  boton.addEventListener('click', async () => {
+    const actuales = arreglos.map((a) => ({ ...a, fila: a.fila && { ...a.fila,
+      categoria_id: valorDe(zona, `categoria_${a.id}`) || null } }));
+    const items = itemsParaCategorizar(actuales);
+    if (!items.length) return aviso('Todo ya tiene categoría.');
+    boton.disabled = true;
+    try {
+      const { categorias: sugeridas, quedan } = await ctx.contexto.asistente.sugerirCategorias(items,
+        categorias.map(({ id, nombre, tipo }) => ({ id, nombre, tipo })));
+      Object.entries(sugeridas).forEach(([id, categoria]) => {
+        zona.querySelector(`[name="categoria_${id}"]`).value = categoria;
+      });
+      aviso(`${Object.keys(sugeridas).length} de ${items.length} con categoría. Te quedan ${quedan.hoy} lecturas hoy.`);
+    } catch (e) {
+      avisoError(e);
+    } finally {
+      boton.disabled = false;
+    }
+  });
+}
+
 function conectarAplicar(destino, zona, arreglos, ctx, entrada) {
   zona.querySelector('[data-aplicar]').addEventListener('click', () =>
     aplicar(zona, arreglos, ctx, entrada, () => comparar(destino, entrada.lectura, ctx)).catch(avisoError));
@@ -112,11 +139,12 @@ function comparar(destino, lectura, ctx) {
   if (esTarjetaNueva(entrada)) return mostrarAlta(destino, entrada, ctx);
   const resultado = emparejarEstado(entrada);
   const propuesta = proponerArreglos(resultado, entrada);
-  destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas);
+  destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas, categorias);
   const zona = destino.querySelector('[data-arreglos]');
   if (!zona || !propuesta.arreglos.length) return;
   conectarCasillas(zona, propuesta.arreglos, (marcados, sinCuenta) =>
     pintarComprobacion(comprobarArreglos(marcados, entrada), marcados.length, sinCuenta));
+  conectarSugerir(zona, propuesta.arreglos, ctx, categorias);
   conectarAplicar(destino, zona, propuesta.arreglos, ctx, entrada);
 }
 

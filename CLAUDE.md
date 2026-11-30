@@ -77,6 +77,9 @@ verificar en **cada** pantalla, incluidas las que aún no existen.
   deshace desde la hoja o desde "Arreglos del asistente". Nunca borran lo que sobra; un pago
   que falta se registra solo con la cuenta que elige el usuario. Las cuotas no se editan una por una: se mueve
   la primera cuota de su compra y se ajustan las ya pagadas.
+- `leer-estado` lee estados de cuenta, movimientos recientes (varias capturas juntas) y la
+  pestaña de financiamientos, y con `accion: 'categorizar'` sugiere categorías; todo lo que
+  devuelve la IA se valida en `js/calc/` antes de usarse. Las fases están en el documento.
 - El SDK de Anthropic solo se usa en `supabase/functions/`, fijado a una versión exacta.
   La app del navegador sigue sin dependencias. Se despliega igual que `avisar`; necesita
   el secreto `ANTHROPIC_API_KEY`.
