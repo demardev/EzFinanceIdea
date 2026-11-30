@@ -7,7 +7,8 @@ import { calcularDeuda, esCargo, esPago, esReembolso } from './deuda-tarjeta.js'
 import { cargosDeTarjeta } from './saldo-inicial-tarjeta.js';
 
 /**
- * saldo inicial + cargos − pagos − reembolsos = deuda total − saldo a favor.
+ * saldo inicial + cargos − pagos − reembolsos − créditos de minicuotas
+ *   = deuda total − saldo a favor.
  * Solo lo que ya ocurrió: la cuota de noviembre todavía no es deuda.
  *
  * @param movimientos los de la tarjeta, ya con el saldo inicial (cargosDeTarjeta)
@@ -21,7 +22,8 @@ export function desgloseDeDeuda(movimientos, ciclo) {
     saldoInicial: total((m) => m.saldoInicial),
     cargos: total((m) => esCargo(m) && !m.saldoInicial),
     pagos: total(esPago),
-    reembolsos: total(esReembolso),
+    reembolsos: total((m) => esReembolso(m) && !m.trasladoDe),
+    minicuotas: total((m) => Boolean(m.trasladoDe)),
     deudaTotal: deuda.deudaTotal,
     saldoAFavor: deuda.saldoAFavor,
     /* Lo que falta para dejar pagado el último corte. */

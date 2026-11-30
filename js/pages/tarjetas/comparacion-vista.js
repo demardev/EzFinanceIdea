@@ -60,8 +60,9 @@ const compras = (n) => (n === 1 ? '1 compra' : `${n} compras`);
    cuenta, sale en el siguiente; en los movimientos recientes, está en proceso. */
 const SIGUIENTE = {
   estado: { titulo: 'Del corte siguiente en el banco',
-    sub: 'Ya los tienes y están bien. Los hiciste en los últimos días del corte, pero el banco los '
-      + 'aplicó después: saldrán en tu próximo estado de cuenta.',
+    sub: 'Ya los tienes. Los hiciste en los últimos días del corte, pero el banco los aplicó después: '
+      + 'salen en el estado de cuenta siguiente. Abajo puedes pasarlos a esa fecha para que el saldo al '
+      + 'corte de la app sea igual al del banco.',
     veredicto: 'que hiciste en los últimos días del corte y que el banco aplicó después: van a salir '
       + 'en tu próximo estado de cuenta.' },
   recientes: { titulo: 'Todavía no los aplica el banco',

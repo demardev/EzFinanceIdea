@@ -136,8 +136,11 @@ compras a cuotas y el ciclo.
    Si el número no coincide con el de la app (la app dice 13, el banco 12),
    es una **cuota corrida**: proponer `fijar_primera_cuota` (ver 3.1).
 4. **Compras pasadas a minicuotas:** las originales (`traslado_id`) siguen en el
-   estado de cuenta del corte en que se hicieron; se emparejan aunque no cuenten
-   como deuda en la app.
+   estado de cuenta del corte en que se hicieron y **siguen siendo cargos** en la
+   app. El traslado entra como un crédito por el total el día del traslado
+   (`creditosDeMinicuotas`, calc/saldo-inicial-tarjeta.js). BAC aplica ese crédito
+   y los reembolsos **como pagos, a lo más viejo primero** (calc/deuda-tarjeta.js):
+   por eso el "pago de contado" puede quedar negativo (−$69.92 el 29/nov/2026).
 5. **Intereses y bonificaciones:** `intereses_fuera_de_lista` se compara con un
    egreso "Intereses" del día del corte; "BONIFICACION PAGO SALDO" es un
    reembolso a la tarjeta (`ingreso` con `tarjeta_id`, sql/14).
@@ -270,6 +273,7 @@ Cada diferencia del paso 2 se traduce (código, no IA) en una acción:
 | `agregar_reembolso` | falta un crédito que no es pago | ingreso a la tarjeta (sql/14) |
 | `agregar_pago` | falta un pago | `abrirSheetPago` (pide la cuenta de origen: no se adivina) |
 | `corregir_monto` / `mover_fecha` | distintos | `movimientos.actualizar` |
+| `mover_fecha` con `alSiguiente` | lo de los últimos días del corte que el banco aplicó en el siguiente (`delSiguiente`, solo con estado de cuenta) | `movimientos.actualizar` al día después del corte, para que el saldo al corte sea el del banco |
 | `registrar_intereses` | faltan intereses | egreso "Intereses" el día del corte |
 | `fijar_primera_cuota` | cuota corrida | `compras.actualizar` + `planRegeneracion()` |
 | `quitar` | sobra | `movimientos.eliminar` con `confirmar()` |

@@ -6,9 +6,9 @@
      saldoAlCorte  dentro del último ciclo cerrado  (es lo que toca pagar)
      nuevoCiclo    después del último corte  (se cobrará en el próximo corte)
 
-   Un reembolso (un ingreso que entra a la tarjeta) cancela primero cargos de
-   su misma cubeta, como en el estado de cuenta; lo que sobre se suma a los
-   pagos. Los pagos se aplican en cascada, lo más viejo primero. Lo que sobre
+   Un reembolso (un ingreso que entra a la tarjeta) y el crédito de un
+   traslado a minicuotas cuentan como pagos. Todos se aplican en cascada, lo
+   más viejo primero. Lo que sobre
    después de saldar las tres cubetas es saldo a favor. */
 
 import { redondear, sumar } from './dinero.js';
@@ -27,22 +27,22 @@ function aplicar(saldo, disponible) {
 }
 
 /**
- * Las tres cubetas ya con sus reembolsos, y lo que hay para la cascada: los
- * pagos más lo que sobró de los reembolsos. Solo lo que ya ocurrió: la cuota
- * de noviembre no es deuda de hoy (esas van en comprometidoEnCuotas()).
+ * Las tres cubetas de cargos y lo que hay para la cascada: pagos, reembolsos y
+ * créditos de minicuotas, todos igual, a lo más viejo primero (así lo aplica
+ * BAC). Solo lo que ya ocurrió: la cuota de noviembre no es deuda de hoy (esas
+ * van en comprometidoEnCuotas()).
  */
 function cubetas(movimientos, { fechaCorteAnterior, fechaUltimoCorte, hoy }) {
   const ocurridos = movimientos.filter((m) => m.fecha <= hoy);
-  const total = (tipo, prueba) => sumar(...ocurridos
+  const total = (tipo, prueba = () => true) => sumar(...ocurridos
     .filter((m) => tipo(m) && prueba(m.fecha)).map((m) => m.monto));
-  const netas = [
-    (f) => f <= fechaCorteAnterior,
-    (f) => f > fechaCorteAnterior && f <= fechaUltimoCorte,
-    (f) => f > fechaUltimoCorte,
-  ].map((prueba) => aplicar(total(esCargo, prueba), total(esReembolso, prueba)));
   return {
-    saldos: netas.map((n) => n.saldo),
-    disponible: sumar(total(esPago, () => true), ...netas.map((n) => n.resto)),
+    saldos: [
+      (f) => f <= fechaCorteAnterior,
+      (f) => f > fechaCorteAnterior && f <= fechaUltimoCorte,
+      (f) => f > fechaUltimoCorte,
+    ].map((prueba) => total(esCargo, prueba)),
+    disponible: sumar(total(esPago), total(esReembolso)),
   };
 }
 

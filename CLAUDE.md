@@ -63,6 +63,12 @@ verificar en **cada** pantalla, incluidas las que aún no existen.
 - Préstamos: los abonos son movimientos normales con `prestamo_id`, y sí se editan uno
   por uno (no son generados). La regla del atraso es acumulada (`js/calc/prestamos.js`).
 
+## Saldo al corte de tarjetas
+
+- Como BAC: los créditos de minicuotas (un crédito por el total el día del traslado) y los
+  reembolsos se aplican **como pagos, a lo más viejo primero**. Las compras originales pasadas
+  a minicuotas siguen siendo cargos en su fecha. Ver `js/calc/deuda-tarjeta.js`.
+
 ## Asistente de tarjetas (IA, premium)
 
 - Spec y pasos pendientes en `docs/asistente-tarjetas.md`.

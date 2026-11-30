@@ -36,6 +36,7 @@ export function bloqueDesglose(d) {
       ${renglon('Cargos', d.cargos, '+')}
       ${renglon('Pagos', d.pagos, '−', 'pos')}
       ${d.reembolsos > 0 ? renglon('Reembolsos', d.reembolsos, '−', 'pos') : ''}
+      ${d.minicuotas > 0 ? renglon('Pasado a minicuotas', d.minicuotas, '−', 'pos') : ''}
       ${renglon('<strong>Deuda total</strong>', d.deudaTotal)}
       ${veredicto(d)}
     </div>`;

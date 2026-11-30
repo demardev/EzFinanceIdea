@@ -7,7 +7,7 @@
    no se toca: queda como "manual" con la razón. Lo que sobra nunca se borra
    solo: puede ser del corte siguiente. */
 
-import { sumarMeses } from './fechas.js';
+import { sumarMeses, sumarDias } from './fechas.js';
 import { fechaDeCuota } from './fecha-cuota.js';
 import { emparejarEstado } from './emparejar-estado.js';
 import { compraDeCuota, trasladoDeFaltas, aplicarCreacion } from './arreglos-cuotas.js';
@@ -97,6 +97,17 @@ function fijarPrimeraCuota(compra, linea, { movimientos, hoy }) {
   };
 }
 
+/**
+ * Lo que el banco aplicó después del corte (calc/emparejar-estado.js →
+ * delSiguiente): pasarlo al día siguiente del corte, para que el saldo al corte
+ * de la app sea el del banco. Solo en un estado de cuenta: en los movimientos
+ * recientes, lo que falta es que el banco lo aplique.
+ */
+function alCorteSiguiente({ movimiento }, { lectura }) {
+  return { tipo: 'mover_fecha', alSiguiente: true, movimientoId: movimiento.id, nombre: movimiento.descripcion,
+           cambios: { fecha: sumarDias(lectura.fecha_corte, 1) }, antes: { fecha: movimiento.fecha } };
+}
+
 /** Lo que está distinto: corregir monto o fecha, o mover las cuotas de su compra. */
 function arregloDeDistinto({ linea, movimiento, motivo }, entrada) {
   if (motivo === 'cuota') {
@@ -137,6 +148,9 @@ export function proponerArreglos(resultado, entradaSola) {
   resultado.faltan.filter((f) => !traslado.consumidas.has(f))
     .forEach((f) => anotar(f, arregloDeFalta(f, entrada)));
   resultado.distintos.forEach((d) => anotar(d, arregloDeDistinto(d, entrada)));
+  if (entrada.lectura.tipo === 'estado') {
+    (resultado.delSiguiente ?? []).forEach((s) => anotar(s, alCorteSiguiente(s, entrada)));
+  }
   return { arreglos, manuales };
 }
 

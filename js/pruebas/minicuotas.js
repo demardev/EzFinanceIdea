@@ -11,7 +11,7 @@ import { comprasTrasladables, agruparPorCorte, fechasPorDefecto, generarTraslado
 import { calcularCiclo } from '../calc/ciclo-tarjeta.js';
 import { sumar } from '../calc/dinero.js';
 
-const HOY = '2026-11-04';
+export const HOY = '2026-11-04';
 export const TARJETA = { id: 'bac', dia_corte: 12, dia_limite_pago: 2, saldo_inicial: 0,
                   minicuotas: true, minicuotas_primera: 'dias_30' };
 export const ciclo = () => calcularCiclo(12, 2, HOY);

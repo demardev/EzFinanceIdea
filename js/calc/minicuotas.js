@@ -2,8 +2,10 @@
 
    Un traslado es una compra a cuotas más (compras_cuotas, tipo 'minicuotas').
    Las compras originales se quedan en el historial con su categoría —ese gasto
-   sí ocurrió— pero llevan `traslado_id` y dejan de ser deuda: la deuda ahora
-   son las cuotas. Al revés, las cuotas son deuda pero no gasto nuevo.
+   sí ocurrió— y llevan `traslado_id`. En la deuda, como en el banco, siguen
+   siendo cargos en su fecha y el traslado entra como un crédito por el total
+   el día que se hizo (calc/saldo-inicial-tarjeta.js): así baja el corte
+   cerrado. Las cuotas son deuda cuando llega su fecha, pero no gasto nuevo.
 
    Lo que cobra el banco son dos cosas que no se mezclan, y nunca una tasa:
    - `interes`: la comisión que cobra aparte, una sola vez (cuota 0).

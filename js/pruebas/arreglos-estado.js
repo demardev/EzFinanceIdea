@@ -97,9 +97,9 @@ describir('arreglos: aplicados en memoria dejan la tarjeta cuadrada', (caso) => 
     igual(r.distintos, []);
   });
 
-  caso('solo sobra lo que el banco puso en el corte siguiente', () => {
+  caso('no sobra nada: lo del corte siguiente también se pasó a su fecha', () => {
     igual(r.sobran, []);
-    igual(r.delSiguiente.map((s) => s.movimiento.id).sort(), ['m31', 'm39', 'm42', 'm43', 'm44']);
+    igual(r.delSiguiente, []);
     igual(r.sinExplicar, 0);
   });
 
@@ -154,3 +154,22 @@ describir('arreglos: lo que no se arregla solo', (caso) => {
     igual([corregir.movimientoId, corregir.cambios.monto], ['m13', 171.45]);
   });
 });
+
+/* Lo que el banco aplicó en el corte siguiente: se propone pasarlo al día
+   después del corte, para que el saldo al corte de la app sea el del banco. */
+describir('arreglos: pasar al corte siguiente lo que el banco aplicó después', (caso) => {
+  const datos = { movimientos: MOVIMIENTOS, compras: COMPRAS };
+  const { arreglos } = proponerArreglos(emparejarEstado(entrada(datos)), entrada(datos));
+  const mover = arreglos.filter((a) => a.alSiguiente);
+
+  caso('las 5 compras, al 10/nov', () => {
+    igual(mover.map((a) => a.movimientoId).sort(), ['m31', 'm39', 'm42', 'm43', 'm44']);
+    cierto(mover.every((a) => a.tipo === 'mover_fecha' && a.cambios.fecha === '2026-11-10'));
+  });
+
+  caso('aplicadas, la app queda igual que el banco al corte', () => {
+    const r = emparejarEstado(entrada(aplicarEnMemoria(mover, datos)));
+    igual([r.diferencia, r.delSiguiente.length, r.sinExplicar], [0, 0, 0]);
+  });
+});
+

@@ -7,7 +7,6 @@
    con su fecha, para que caiga en su corte y la cascada de pagos lo vea. */
 
 import { sinCuotasYaPagadas } from './cuotas.js';
-import { esCompraTrasladada } from './minicuotas.js';
 
 /** El cargo que representa el saldo inicial, o null si no hay. */
 export function cargoDeSaldoInicial(tarjeta) {
@@ -30,14 +29,27 @@ export function conSaldoInicial(movimientos, tarjeta) {
 }
 
 /**
+ * El crédito que da el banco al pasar compras a minicuotas ("CR MINICUOTAS"),
+ * el día del traslado y por el total trasladado. Como cualquier crédito, se
+ * aplica como un pago, a lo más viejo primero: así baja el corte cerrado.
+ */
+function creditosDeMinicuotas(tarjeta, compras) {
+  return compras.filter((c) => c.tipo === 'minicuotas' && c.tarjeta_id === tarjeta.id)
+    .map((c) => ({ id: `traslado-${c.id}`, tipo: 'ingreso', tarjeta_id: tarjeta.id,
+                   monto: Number(c.monto_total), fecha: c.fecha_compra,
+                   descripcion: 'Compras pasadas a minicuotas', trasladoDe: c.id }));
+}
+
+/**
  * Lo que pesa en la deuda de UNA tarjeta: sus cargos y pagos, sin las cuotas
- * que ya venían pagadas, sin las compras pasadas a minicuotas (ahora las
- * cubren sus cuotas) y con el saldo inicial. Todas las cuentas de deuda
- * parten de aquí, para que ninguna pantalla se salte una de las dos reglas.
+ * que ya venían pagadas, con el saldo inicial, y con las compras pasadas a
+ * minicuotas como las cuenta el banco: siguen siendo cargos en su fecha y el
+ * traslado entra como un crédito (BAC, 29/nov/2026: así quedó el pago de
+ * contado del corte en −$69.92). Todas las cuentas de deuda parten de aquí,
+ * para que ninguna pantalla se salte una regla.
  */
 export function cargosDeTarjeta(tarjeta, movimientos, compras) {
-  const suyos = movimientos.filter(
-    (m) => (m.tarjeta_id === tarjeta.id || m.tarjeta_destino_id === tarjeta.id)
-        && !esCompraTrasladada(m));
-  return conSaldoInicial(sinCuotasYaPagadas(suyos, compras), tarjeta);
+  const suyos = movimientos.filter((m) => m.tarjeta_id === tarjeta.id || m.tarjeta_destino_id === tarjeta.id);
+  return conSaldoInicial([...sinCuotasYaPagadas(suyos, compras), ...creditosDeMinicuotas(tarjeta, compras)],
+                         tarjeta);
 }

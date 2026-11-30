@@ -1,7 +1,8 @@
 /* Pruebas de reembolsos a la tarjeta — escritas antes que la implementación.
    Un reembolso es un ingreso que entra a una tarjeta: baja la deuda sin salir
-   de ninguna cuenta. Primero cancela cargos de su mismo corte (como en el
-   estado de cuenta); lo que sobre se aplica como un pago, lo más viejo primero.
+   de ninguna cuenta. Se aplica como un pago, a lo más viejo primero: así lo
+   hace BAC (29/nov/2026: la devolución de Apple del 12/nov bajó el pago de
+   contado del corte del 09/nov, no el ciclo en que ocurrió).
    Ciclo: corte 15, hoy 20/sep/2026 · corte anterior 15/ago · último 15/sep. */
 
 import { describir, igual, cierto } from './marco.js';
@@ -26,19 +27,19 @@ describir('reembolsos a la tarjeta: deuda', (caso) => {
     cierto(!esReembolso(cargo(1, '2026-09-18')));
   });
 
-  caso('cancela cargos de su mismo corte y no toca el corte cerrado', () => {
+  caso('se aplica como un pago: primero al corte cerrado', () => {
     const d = calcularDeuda([cargo(500, '2026-09-01'), cargo(20.88, '2026-09-17'),
                              reembolso(19.99, '2026-09-18')], CICLO);
-    igual(d.saldoAlCorte, 500);
-    igual(d.nuevoCiclo, 0.89);
+    igual(d.saldoAlCorte, 480.01);
+    igual(d.nuevoCiclo, 20.88);
     igual(d.deudaTotal, 500.89);
   });
 
-  caso('lo que sobra de su corte se aplica como pago, lo más viejo primero', () => {
-    const d = calcularDeuda([cargo(500, '2026-09-01'), cargo(10, '2026-09-17'),
-                             reembolso(30, '2026-09-18')], CICLO);
-    igual(d.nuevoCiclo, 0);
-    igual(d.saldoAlCorte, 480);
+  caso('si cubre el corte, lo que sobra baja el ciclo nuevo', () => {
+    const d = calcularDeuda([cargo(20, '2026-09-01'), cargo(10, '2026-09-17'),
+                             reembolso(25, '2026-09-18')], CICLO);
+    igual(d.saldoAlCorte, 0);
+    igual(d.nuevoCiclo, 5);
   });
 
   caso('si no hay deuda, queda a favor', () => {
@@ -55,8 +56,8 @@ describir('reembolsos a la tarjeta: deuda', (caso) => {
   caso('se suma con los pagos', () => {
     const d = calcularDeuda([cargo(100, '2026-09-01'), cargo(40, '2026-09-17'),
                              reembolso(40, '2026-09-18'), pago(60, '2026-09-19')], CICLO);
-    igual(d.saldoAlCorte, 40);
-    igual(d.nuevoCiclo, 0);
+    igual(d.saldoAlCorte, 0);
+    igual(d.nuevoCiclo, 40);
   });
 });
 

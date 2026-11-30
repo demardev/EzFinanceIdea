@@ -67,10 +67,11 @@ function fila(mov, { iconos, compras, fijos }) {
   const futuro = mov.fecha > hoyISO();
   const yaPagada = esCuotaYaPagada(mov, compras);
   const trasladada = esCompraTrasladada(mov);
+  /* Una compra pasada a minicuotas sí pesa: la compensa el crédito del traslado. */
   const nota = futuro ? ' · aún no se cobra' : yaPagada ? ' · ya pagada'
-    : trasladada ? ' · la cubren sus minicuotas' : '';
+    : trasladada ? ' · pasada a minicuotas' : '';
   return `
-    <div class="lista-fila" ${futuro || yaPagada || trasladada ? 'style="opacity:.55"' : ''}>
+    <div class="lista-fila" ${futuro || yaPagada ? 'style="opacity:.55"' : ''}>
       <span class="fila-cuerpo" style="cursor:default">
         <span class="icono-caja">${icono(iconos[mov.categoria_id] || (esPago ? 'arrows' : 'card'), 18)}</span>
         <span class="crece truncar">

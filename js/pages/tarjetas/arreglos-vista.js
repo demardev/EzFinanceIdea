@@ -18,7 +18,11 @@ const TEXTO = {
     `${textoMonto(a.fila.monto)} el ${f(a.fila.fecha)}, como reembolso a la tarjeta`],
   corregir_monto: (a) => [`Corregir el monto de ${n(a)}`,
     `${textoMonto(a.antes.monto)} → ${textoMonto(a.cambios.monto)}`],
-  mover_fecha: (a) => [`Cambiar la fecha de ${n(a)}`, `${f(a.antes.fecha)} → ${f(a.cambios.fecha)}`],
+  mover_fecha: (a) => (a.alSiguiente
+    ? [`Pasar ${n(a)} al corte siguiente, como el banco`,
+      `${f(a.antes.fecha)} → ${f(a.cambios.fecha)}: el banco la aplicó después del corte. Así el saldo al `
+        + 'corte de la app es el del banco.']
+    : [`Cambiar la fecha de ${n(a)}`, `${f(a.antes.fecha)} → ${f(a.cambios.fecha)}`]),
   configurar_tarjeta: (a) => [`Empezar ${n(a)} con este estado de cuenta`,
     `Corte el día ${a.cambios.dia_corte}, límite el día ${a.cambios.dia_limite_pago} y saldo inicial de `
       + `${textoMonto(a.cambios.saldo_inicial)} al ${f(a.cambios.fecha_saldo_inicial)}.`],
