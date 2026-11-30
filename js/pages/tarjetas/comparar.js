@@ -61,12 +61,14 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
   if (!ok) return;
   const resultado = await aplicarArreglos(ctx.contexto, ctx.tarjeta, marcados, entrada.compras);
   await ctx.alCambiar();
+  ctx.alAplicar?.(zona.closest('[data-comparacion]'));
   zona.innerHTML = pintarAplicado(resultado);
   zona.querySelector('[data-deshacer]').addEventListener('click', async (evento) => {
     evento.target.disabled = true;
     try {
       await resultado.deshacer();
       await ctx.alCambiar();
+      ctx.alAplicar?.(zona.closest('[data-comparacion]'));
       volver();
     } catch (e) {
       avisoError(e);
@@ -80,6 +82,7 @@ function comparar(destino, lectura, ctx) {
   const entrada = { lectura, tarjeta: ctx.tarjeta, movimientos, compras, categorias, hoy: hoyISO() };
   const resultado = emparejarEstado(entrada);
   const propuesta = proponerArreglos(resultado, entrada);
+  destino.recomparar = () => comparar(destino, lectura, ctx);
   destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas);
   const zona = destino.querySelector('[data-arreglos]');
   if (!zona || !propuesta.arreglos.length) return;

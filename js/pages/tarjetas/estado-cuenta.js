@@ -11,7 +11,7 @@
 
 import { abrirSheet } from '../../ui/sheet.js';
 import { escapar } from '../../ui/texto.js';
-import { revisarLectura } from '../../calc/estado-cuenta.js';
+import { revisarLectura, ordenDeLectura } from '../../calc/estado-cuenta.js';
 import { compararFinanciamientos } from '../../calc/financiamientos.js';
 import { hoyISO } from '../../calc/fechas.js';
 import { pintarLectura } from './estado-cuenta-vista.js';
@@ -88,6 +88,7 @@ async function leer(ctx, archivos, bloque) {
   try {
     const { lectura, quedan } = await pedirLectura(ctx.contexto, archivos);
     const revision = revisarLectura(lectura);
+    bloque.parentElement.dataset.orden = ordenDeLectura(lectura);
     if (lectura.tipo === 'financiamientos') {
       bloque.innerHTML = pintarLecturaFin(lectura, revision, quedan);
       if (revision.cuadra) conectarFinanciamientos(bloque, lectura, ctx);
@@ -112,7 +113,22 @@ async function leerVarios(ctx, documentos, resultado) {
     return seccion.lastElementChild;
   });
   for (let i = 0; i < documentos.length; i += 1) await leer(ctx, documentos[i], bloques[i]);
+  if (documentos.length > 1) ordenar(resultado);
 }
+
+/* Varios documentos: del más viejo al más nuevo, porque arreglar uno cambia lo
+   que se compara en el siguiente (calc/estado-cuenta.js → ordenDeLectura). */
+function ordenar(resultado) {
+  const secciones = [...resultado.querySelectorAll(':scope > section')];
+  secciones.sort((a, b) => (a.dataset.orden ?? '9').localeCompare(b.dataset.orden ?? '9'))
+    .forEach((s) => resultado.append(s));
+  resultado.insertAdjacentHTML('afterbegin', mensaje('Están en orden, del más viejo al más nuevo: '
+    + 'revísalos así. Si arreglas uno, los que tengas abiertos se vuelven a comparar solos.'));
+}
+
+/** Al aplicar arreglos en una comparación, las demás abiertas se recalculan con los datos nuevos. */
+const recompararOtras = (resultado) => (origen) => resultado.querySelectorAll('[data-comparacion]')
+  .forEach((el) => { if (el !== origen && el.recomparar && !el.querySelector('[data-deshacer]')) el.recomparar(); });
 
 /** Cada archivo es un documento, o todos juntos son uno solo. */
 function agrupar(archivos, juntos) {
@@ -136,7 +152,7 @@ export function abrirLecturaEstado(contexto, tarjeta, obtenerDatos, alCambiar) {
     resultado.innerHTML = archivos.length > tope
       ? mensaje(`Son ${archivos.length} archivos: se leen los primeros ${tope}.`, 'warn') : '';
     entrada.disabled = true;
-    await leerVarios({ contexto, tarjeta, obtenerDatos, alCambiar },
+    await leerVarios({ contexto, tarjeta, obtenerDatos, alCambiar, alAplicar: recompararOtras(resultado) },
                      agrupar(archivos, juntos.checked), resultado);
     entrada.disabled = false;
     entrada.value = '';

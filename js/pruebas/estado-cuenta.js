@@ -4,8 +4,8 @@
    corte que dice el mismo estado de cuenta. Si no da, la IA leyó mal. */
 
 import { describir, igual, cierto } from './marco.js';
-import { normalizarLectura, revisarLectura } from '../calc/estado-cuenta.js';
-import { SEPTIEMBRE, OCTUBRE, NOVIEMBRE } from './estados-bac.js';
+import { normalizarLectura, revisarLectura, ordenDeLectura } from '../calc/estado-cuenta.js';
+import { SEPTIEMBRE, OCTUBRE, NOVIEMBRE, RECIENTES, FINANCIAMIENTOS } from './estados-bac.js';
 
 const conMovimiento = (lectura, i, cambio) => ({
   ...lectura,
@@ -150,5 +150,16 @@ describir('estado de cuenta: limpiar lo que devuelve la IA', (caso) => {
 
   caso('un saldo a favor (negativo) sí se acepta', () => {
     igual(normalizarLectura({ ...SEPTIEMBRE, saldo_al_corte: -12.5 }).saldo_al_corte, -12.5);
+  });
+});
+
+/* Fase 4: varios documentos se revisan del más viejo al más nuevo; después los
+   movimientos recientes (lo de hoy) y al final los financiamientos. */
+describir('estado de cuenta: orden para revisar varios documentos', (caso) => {
+  caso('estados de cuenta por fecha de corte, luego recientes, luego financiamientos', () => {
+    const lecturas = [FINANCIAMIENTOS, NOVIEMBRE, RECIENTES, SEPTIEMBRE, OCTUBRE].map(normalizarLectura);
+    const orden = [...lecturas].sort((a, b) => ordenDeLectura(a).localeCompare(ordenDeLectura(b)));
+    igual(orden.map((l) => l.fecha_corte ?? l.tipo),
+          ['2026-09-09', '2026-10-09', '2026-11-09', 'recientes', 'financiamientos']);
   });
 });

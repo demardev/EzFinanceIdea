@@ -42,7 +42,11 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
    plazo). `js/calc/arreglos-cuotas.js`. La pestaña "Financiamientos" se lee
    (`tipo: 'financiamientos'`, se comprueba con su total) y se compara con las compras
    a cuotas: cuántas van y cuánto falta (`js/calc/financiamientos.js`).
-4. Varios estados de cuenta en orden. 5. Deshacer guardado en la base.
+4. **Varios documentos en orden (hecho).** Al terminar de leer varios, se ordenan con
+   `ordenDeLectura()`: estados de cuenta por fecha de corte, luego recientes, luego
+   financiamientos. Al aplicar (o deshacer) arreglos en una comparación, las demás
+   abiertas se recalculan solas (`recomparar`), salvo las que tienen un deshacer pendiente.
+5. Deshacer guardado en la base.
 6. Alta de tarjeta desde estado de cuenta. 7. Categorías con IA.
 
 ## Paso 1 — Leer y comprobar (hecho)

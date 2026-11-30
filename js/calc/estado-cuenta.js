@@ -172,3 +172,14 @@ export function revisarLectura(lectura) {
   return { cargos, creditos, intereses, calculado, diferencia, cuadra: diferencia === 0,
            interesesDelPie: delPie };
 }
+
+/**
+ * Para revisar varios documentos en orden: los estados de cuenta del más viejo
+ * al más nuevo (arreglar uno cambia lo que se compara en el siguiente), luego
+ * los movimientos recientes (lo de hoy) y al final los financiamientos.
+ */
+export function ordenDeLectura(lectura) {
+  if (lectura.tipo === 'financiamientos') return '3';
+  if (lectura.tipo === 'recientes') return '2';
+  return `1-${lectura.fecha_corte}`;
+}
