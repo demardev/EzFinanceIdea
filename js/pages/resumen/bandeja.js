@@ -14,9 +14,11 @@ import { aviso, avisoError } from '../../ui/toast.js';
 import { claveDeComercio, listasParaRegistrar, conAviso } from '../../calc/bandeja.js';
 import { filaDeEntrada, bloqueJuntados, separar } from './bandeja-filas.js';
 import { prepararEntradas } from './bandeja-datos.js';
-import { abrirRegistro } from '../../movimientos/registrar.js';
+import { abrirRegistro, elegirQueRegistrar } from '../../movimientos/registrar.js';
 import { alRegistrarDe } from './bandeja-aprender.js';
-import { puedeSerPago, elegirYAbrir } from './bandeja-negocio.js';
+import { puedeSerPago, abrirComoPago } from './bandeja-negocio.js';
+import { abrirComoPagoDeTarjeta } from './bandeja-pago-tarjeta.js';
+import { puedeSerPagoDeTarjeta } from '../../calc/pago-tarjeta-bandeja.js';
 import { TIPOS } from '../../movimientos/tipos.js';
 import { plural } from '../../ui/texto.js';
 import { icono } from '../../iconos/render.js';
@@ -114,17 +116,30 @@ function conectarSeparar(hoja, cerrar, reabrir) {
   });
 }
 
-/* Un gasto fijo del plan no puede ser un pago de recibo: no se pregunta. */
+/* Un aviso que sale de una cuenta puede ser un pago de tarjeta, y con negocio
+   un egreso puede ser un pago de recibo: se pregunta. Un gasto fijo del plan
+   no es ninguno de los dos. */
+function opcionesDe(contexto, entrada, borrador, esFijo, alCambiar) {
+  const conError = (fn) => () => fn().catch(avisoError);
+  if (esFijo) return [];
+  return [
+    puedeSerPagoDeTarjeta(entrada, borrador) && { icono: 'card', texto: 'Pago de tarjeta',
+      accion: conError(() => abrirComoPagoDeTarjeta(contexto, entrada, borrador, alCambiar)) },
+    puedeSerPago(contexto, borrador) && { icono: 'banknote', texto: 'Pago de recibo',
+      accion: conError(() => abrirComoPago(contexto, entrada, borrador, alCambiar)) },
+  ].filter(Boolean);
+}
+
 async function registrarEntrada(contexto, id, { entradas, borradores, pares, sugerencias },
                                 alCambiar) {
   const entrada = entradas.find((e) => e.id === id);
   const borrador = borradores.get(id);
   const alRegistrar = alRegistrarDe(contexto, entrada, sugerencias);
-  if (!pares.has(id) && puedeSerPago(contexto, borrador)) {
-    elegirYAbrir(contexto, entrada, borrador, alCambiar, alRegistrar);
-    return;
-  }
-  await abrirRegistro(contexto, borrador, alCambiar, undefined, { alRegistrar });
+  const movimiento = () => abrirRegistro(contexto, borrador, alCambiar, undefined, { alRegistrar });
+  const otras = opcionesDe(contexto, entrada, borrador, pares.has(id), alCambiar);
+  if (!otras.length) return movimiento();
+  elegirQueRegistrar([{ icono: 'movimientos', texto: 'Movimiento',
+                        accion: () => movimiento().catch(avisoError) }, ...otras]);
 }
 
 async function alTocar(contexto, objetivo, estado, cerrar, alCambiar) {

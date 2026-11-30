@@ -26,13 +26,13 @@ function atajos(deuda) {
     </button>`).join('');
 }
 
-function campos(tarjeta, deuda, cuentas) {
+function campos(tarjeta, deuda, cuentas, valores) {
   return `
     <div class="pila-sm" style="margin-bottom:16px">${atajos(deuda)}</div>
-    ${campoMonto({ nombre: 'monto', etiqueta: 'Monto a pagar', valor: deuda.aPagarAhora })}
-    ${campoTexto({ nombre: 'fecha', etiqueta: 'Fecha', valor: hoyISO(), tipo: 'date' })}
+    ${campoMonto({ nombre: 'monto', etiqueta: 'Monto a pagar', valor: valores.monto ?? deuda.aPagarAhora })}
+    ${campoTexto({ nombre: 'fecha', etiqueta: 'Fecha', valor: valores.fecha || hoyISO(), tipo: 'date' })}
     ${campoSelect({ nombre: 'cuenta_id', etiqueta: 'Sale de',
-                    valor: tarjeta.cuenta_pago_id ?? '',
+                    valor: valores.cuenta_id || tarjeta.cuenta_pago_id || '',
                     opciones: [['', 'Elige una cuenta'],
                                ...cuentas.map((c) => [c.id, c.nombre])] })}`;
 }
@@ -49,11 +49,12 @@ function conectarAtajos(hoja, form) {
   });
 }
 
-export function abrirSheetPago(tarjeta, deuda, datos, alPagar) {
+/** @param valores { monto, fecha, cuenta_id } ya puestos (un aviso de Por confirmar) */
+export function abrirSheetPago(tarjeta, deuda, datos, alPagar, valores = {}) {
   abrirSheetFormulario({
     titulo: `Pagar ${tarjeta.nombre}`,
     id: 'form-pago',
-    cuerpo: campos(tarjeta, deuda, datos.cuentas),
+    cuerpo: campos(tarjeta, deuda, datos.cuentas, valores),
     textoGuardar: 'Registrar pago',
     alPintar: conectarAtajos,
     alGuardar: (d) => {

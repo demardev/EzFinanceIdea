@@ -9,6 +9,7 @@ import { formatearFecha, hoyISO } from '../calc/fechas.js';
 import { TIPOS } from './tipos.js';
 import { abrirSheet } from '../ui/sheet.js';
 import { icono } from '../iconos/render.js';
+import { escapar } from '../ui/texto.js';
 import { unirDestino } from '../ui/campos.js';
 import { crearVinculo } from './vinculo-prestamo.js';
 import { cargarPrestamos } from '../pages/prestamos/datos.js';
@@ -127,24 +128,29 @@ export function abrirNuevoDesdeFab(contexto, alCambiar, abrirPago) {
 
 /** La pregunta de un usuario con negocio: ¿movimiento o pago de recibo? */
 export function elegirMovimientoOPago(alMovimiento, alPago) {
+  elegirQueRegistrar([
+    { icono: 'movimientos', texto: 'Movimiento', accion: alMovimiento },
+    { icono: 'banknote', texto: 'Pago de recibo', accion: alPago },
+  ]);
+}
+
+/** ¿Qué vas a registrar? La primera opción va resaltada. @param opciones [{ icono, texto, accion }] */
+export function elegirQueRegistrar(opciones) {
   const { hoja, cerrar } = abrirSheet({
     titulo: '¿Qué vas a registrar?',
     cuerpo: `
       <div class="pila-sm">
-        <button class="btn btn-primario btn-bloque" data-elegir="movimiento">
-          ${icono('movimientos', 18)} Movimiento
-        </button>
-        <button class="btn btn-bloque" data-elegir="recibo">
-          ${icono('banknote', 18)} Pago de recibo
-        </button>
+        ${opciones.map((o, i) => `
+          <button class="btn ${i === 0 ? 'btn-primario ' : ''}btn-bloque" data-elegir="${i}">
+            ${icono(o.icono, 18)} ${escapar(o.texto)}
+          </button>`).join('')}
       </div>`,
   });
 
   hoja.querySelectorAll('[data-elegir]').forEach((boton) => {
     boton.addEventListener('click', () => {
       cerrar();
-      if (boton.dataset.elegir === 'recibo') alPago();
-      else alMovimiento();
+      opciones[Number(boton.dataset.elegir)].accion();
     });
   });
 }
