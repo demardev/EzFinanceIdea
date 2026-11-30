@@ -18,18 +18,30 @@ const BOTON = `
     Comparar con mis movimientos</button>
   <div data-comparacion class="pila" style="margin-top:12px"></div>`;
 
-const marcadosDe = (zona, arreglos) =>
-  arreglos.filter((a) => zona.querySelector(`[name="arreglo_${a.id}"]`)?.checked);
+/** Los marcados, y a cada pago la cuenta elegida en su selector. */
+const marcadosDe = (zona, arreglos) => arreglos
+  .filter((a) => zona.querySelector(`[name="arreglo_${a.id}"]`)?.checked)
+  .map((a) => (a.pideCuenta
+    ? { ...a, fila: { ...a.fila, cuenta_id: zona.querySelector(`[name="cuenta_${a.id}"]`).value || null } }
+    : a));
 
-/** Repinta "qué pasaría" cada vez que se marca o desmarca un arreglo. */
+const sinCuentaDe = (marcados) => marcados.filter((a) => a.pideCuenta && !a.fila.cuenta_id).length;
+
+/** Repinta "qué pasaría" cada vez que se marca, desmarca o elige una cuenta. */
 function conectarCasillas(zona, arreglos, entrada) {
   const refrescar = () => {
     const marcados = marcadosDe(zona, arreglos);
+    const sinCuenta = sinCuentaDe(marcados);
     zona.querySelector('[data-comprobacion]').innerHTML =
-      pintarComprobacion(comprobarArreglos(marcados, entrada), marcados.length);
-    zona.querySelector('[data-aplicar]').disabled = !marcados.length;
+      pintarComprobacion(comprobarArreglos(marcados, entrada), marcados.length, sinCuenta);
+    zona.querySelector('[data-aplicar]').disabled = !marcados.length || sinCuenta > 0;
   };
-  zona.querySelector('[data-arreglos-form]').addEventListener('change', refrescar);
+  zona.querySelector('[data-arreglos-form]').addEventListener('change', (evento) => {
+    /* Elegir la cuenta de un pago es querer registrarlo: se marca solo. */
+    const id = evento.target.name?.startsWith('cuenta_') && evento.target.name.slice('cuenta_'.length);
+    if (id && evento.target.value) zona.querySelector(`[name="arreglo_${id}"]`).checked = true;
+    refrescar();
+  });
   refrescar();
 }
 
@@ -37,7 +49,7 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
   const marcados = marcadosDe(zona, arreglos);
   const ok = await confirmar({
     titulo: `¿Aplicar ${plural(marcados.length, 'arreglo', 'arreglos')}?`,
-    mensaje: 'Se guardan en tus movimientos y compras a cuotas. Podrás deshacerlos mientras esta hoja siga abierta.',
+    mensaje: 'Se guardan en tus movimientos y compras a cuotas. Podrás deshacerlos.',
     textoOk: 'Aplicar', peligro: false,
   });
   if (!ok) return;
@@ -58,11 +70,11 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
 
 /** Compara y pinta comparación + arreglos en `destino`. */
 function comparar(destino, lectura, ctx) {
-  const { movimientos, compras, categorias } = ctx.obtenerDatos();
+  const { movimientos, compras, categorias, cuentas = [] } = ctx.obtenerDatos();
   const entrada = { lectura, tarjeta: ctx.tarjeta, movimientos, compras, categorias, hoy: hoyISO() };
   const resultado = emparejarEstado(entrada);
   const propuesta = proponerArreglos(resultado, entrada);
-  destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta);
+  destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas);
   const zona = destino.querySelector('[data-arreglos]');
   if (!zona || !propuesta.arreglos.length) return;
   conectarCasillas(zona, propuesta.arreglos, entrada);

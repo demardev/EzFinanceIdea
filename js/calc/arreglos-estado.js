@@ -22,8 +22,29 @@ function categoria(categorias, tipo, ...patrones) {
   return null;
 }
 
-/** Lo que falta en la app: un cargo o un reembolso nuevo, o manual con su razón. */
-function arregloDeFalta({ linea }, { lectura, tarjeta, categorias }) {
+/**
+ * Un pago que falta: transferencia de una cuenta a la tarjeta. El banco no dice
+ * de qué cuenta salió: viene la cuenta de pago de la tarjeta si la tiene, y si
+ * no, el usuario la elige (`pideCuenta`).
+ */
+/* Sin fecha en la línea: la del corte; en movimientos recientes no hay, hoy. */
+const fechaDe = (linea, { lectura, hoy }) => linea.fecha ?? lectura.fecha_corte ?? hoy;
+
+function agregarPago(linea, entrada) {
+  const { tarjeta, categorias } = entrada;
+  const fila = {
+    tipo: 'transferencia', monto: linea.monto, fecha: fechaDe(linea, entrada),
+    descripcion: `Pago ${tarjeta.nombre ?? 'de tarjeta'}`, nota: NOTA,
+    cuenta_id: tarjeta.cuenta_pago_id ?? null, cuenta_destino_id: null,
+    tarjeta_id: null, tarjeta_destino_id: tarjeta.id,
+    categoria_id: categoria(categorias, 'transferencia', /pago de tarjeta/i),
+  };
+  return { tipo: 'agregar_pago', nombre: fila.descripcion, fila, linea, pideCuenta: true };
+}
+
+/** Lo que falta en la app: un cargo, un reembolso o un pago nuevo, o manual con su razón. */
+function arregloDeFalta({ linea }, entrada) {
+  const { tarjeta, categorias } = entrada;
   if (linea.cuota) return { manual: 'Es una cuota que la app no tiene: revisa esa compra a cuotas.' };
   if (linea.sentido === 'credito' && /minicuota/i.test(linea.concepto)) {
     return { manual: 'Es un crédito de minicuotas: pasa esas compras a minicuotas desde la tarjeta.' };
@@ -31,12 +52,12 @@ function arregloDeFalta({ linea }, { lectura, tarjeta, categorias }) {
   /* "BONIFICACION PAGO SALDO" dice "pago" y es una bonificación, no un pago. */
   const devolucion = /bonific|devoluc|reembols|reverso|cashback/i.test(linea.concepto);
   if (linea.sentido === 'credito' && !devolucion && /\bpago\b/i.test(linea.concepto)) {
-    return { manual: 'Es un pago: regístralo con "Pagar" para elegir de qué cuenta salió.' };
+    return agregarPago(linea, entrada);
   }
   const cargo = linea.sentido === 'cargo';
   const fila = {
     tipo: cargo ? 'egreso' : 'ingreso', monto: linea.monto, ...SIN_RUTEO, tarjeta_id: tarjeta.id,
-    fecha: linea.fecha ?? lectura.fecha_corte, nota: NOTA,
+    fecha: fechaDe(linea, entrada), nota: NOTA,
     descripcion: linea.esInteres ? 'Intereses' : linea.concepto,
     categoria_id: cargo
       ? (linea.esInteres ? categoria(categorias, 'egreso', /inter[eé]s/i, /otro gasto/i) : null)
@@ -53,8 +74,8 @@ function arregloDeFalta({ linea }, { lectura, tarjeta, categorias }) {
 function fijarPrimeraCuota(compra, linea, { movimientos, hoy }) {
   const nueva = { ...compra, fecha_primera_cuota: sumarMeses(linea.fecha, -(linea.cuota.num - 1)) };
   const suyas = movimientos.filter((m) => m.compra_id === compra.id && m.cuota_num > 0);
-  const cobradas = (pagadas, fechaDe) => suyas
-    .filter((m) => m.cuota_num > pagadas && fechaDe(m) <= hoy).length;
+  const cobradas = (pagadas, fechaDeMov) => suyas
+    .filter((m) => m.cuota_num > pagadas && fechaDeMov(m) <= hoy).length;
   const antes = cobradas(compra.cuotas_pagadas, (m) => m.fecha);
   const pagadas = Array.from({ length: compra.num_cuotas + 1 }, (_, p) => p)
     .sort((a, b) => Math.abs(a - compra.cuotas_pagadas) - Math.abs(b - compra.cuotas_pagadas))

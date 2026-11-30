@@ -32,7 +32,10 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
    últimos 3 días del corte anterior y el banco aplicó después ("traído") cuenta en
    este periodo y no como arrastre (vale también para estados de cuenta). Lo que el
    banco todavía no aplica sale como "todavía no los aplica el banco".
-2. Registrar pagos que faltan. 3. Cuotas, minicuotas y financiamientos.
+2. **Pagos que faltan (hecho).** Ya no son "manual": `agregar_pago` propone la
+   transferencia a la tarjeta con la cuenta de pago de la tarjeta, o pide elegirla
+   (`pideCuenta`); sin cuenta no se puede aplicar. Categoría "Pago de tarjeta".
+3. Cuotas, minicuotas y financiamientos.
 4. Varios estados de cuenta en orden. 5. Deshacer guardado en la base.
 6. Alta de tarjeta desde estado de cuenta. 7. Categorías con IA.
 

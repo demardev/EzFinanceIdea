@@ -115,11 +115,35 @@ describir('arreglos: aplicados en memoria dejan la tarjeta cuadrada', (caso) => 
 });
 
 describir('arreglos: lo que no se arregla solo', (caso) => {
-  caso('un pago que falta pide la cuenta: queda como manual', () => {
+  /* Fase 2: un pago que falta ya no es manual. Se propone con la cuenta de pago
+     de la tarjeta, y si no tiene, queda pidiendo la cuenta (el banco no la dice). */
+  caso('un pago que falta se propone como transferencia a la tarjeta', () => {
     const datos = { movimientos: MOVIMIENTOS.filter((m) => m.id !== 'm16'), compras: COMPRAS };
-    const { arreglos, manuales } = proponerArreglos(emparejarEstado(entrada(datos)), entrada(datos));
-    cierto(!arreglos.some((a) => a.fila?.monto === 64.58));
-    cierto(manuales.some((m) => m.item.linea?.monto === 64.58 && /pago/i.test(m.motivo)));
+    const cats = [...CATEGORIAS, { id: 'pagotj', nombre: 'Pago de tarjeta', tipo: 'transferencia' }];
+    const { arreglos, manuales } = proponerArreglos(emparejarEstado(entrada(datos)),
+      { ...entrada(datos), categorias: cats });
+    const pago = arreglos.find((a) => a.tipo === 'agregar_pago');
+    igual([pago.fila.tipo, pago.fila.monto, pago.fila.fecha], ['transferencia', 64.58, '2026-10-27']);
+    igual([pago.fila.tarjeta_destino_id, pago.fila.tarjeta_id, pago.fila.categoria_id], ['bac', null, 'pagotj']);
+    igual(pago.fila.cuenta_id, null);
+    cierto(pago.pideCuenta);
+    cierto(!manuales.some((m) => m.item.linea?.monto === 64.58));
+  });
+
+  caso('con cuenta de pago en la tarjeta, ya viene elegida', () => {
+    const datos = { movimientos: MOVIMIENTOS.filter((m) => m.id !== 'm16'), compras: COMPRAS };
+    const conCuenta = { ...entrada(datos), tarjeta: { ...TARJETA, cuenta_pago_id: 'k1' } };
+    const pago = proponerArreglos(emparejarEstado(conCuenta), conCuenta).arreglos
+      .find((a) => a.tipo === 'agregar_pago');
+    igual(pago.fila.cuenta_id, 'k1');
+  });
+
+  caso('aplicado en memoria, el pago hace cuadrar el corte', () => {
+    const datos = { movimientos: MOVIMIENTOS.filter((m) => m.id !== 'm16'), compras: COMPRAS };
+    const { arreglos } = proponerArreglos(emparejarEstado(entrada(datos)), entrada(datos));
+    const r = emparejarEstado(entrada(aplicarEnMemoria(arreglos, datos)));
+    igual(r.faltan, []);
+    igual(r.sinExplicar, 0);
   });
 
   caso('un monto distinto en un movimiento normal se corrige', () => {

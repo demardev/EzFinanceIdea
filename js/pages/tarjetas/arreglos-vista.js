@@ -5,7 +5,7 @@
 import { escapar, plural } from '../../ui/texto.js';
 import { textoMonto } from '../../ui/privacidad.js';
 import { formatearFecha } from '../../calc/fechas.js';
-import { campoInterruptor } from '../../ui/campos.js';
+import { campoInterruptor, campoSelect } from '../../ui/campos.js';
 import { icono } from '../../iconos/render.js';
 
 const f = (iso) => formatearFecha(iso);
@@ -18,15 +18,22 @@ const TEXTO = {
   corregir_monto: (a) => [`Corregir el monto de ${n(a)}`,
     `${textoMonto(a.antes.monto)} → ${textoMonto(a.cambios.monto)}`],
   mover_fecha: (a) => [`Cambiar la fecha de ${n(a)}`, `${f(a.antes.fecha)} → ${f(a.cambios.fecha)}`],
+  agregar_pago: (a) => [`Registrar el pago de ${textoMonto(a.fila.monto)}`,
+    `El ${f(a.fila.fecha)}, a la tarjeta. Elige de qué cuenta salió: el banco no lo dice.`],
   fijar_primera_cuota: (a) => [`Mover las cuotas de ${n(a)}`,
     `Primera cuota el ${f(a.cambios.fecha_primera_cuota)}, como el banco${
       a.cambios.cuotas_pagadas === a.antes.cuotas_pagadas ? ''
         : ` · ya pagadas: ${a.antes.cuotas_pagadas} → ${a.cambios.cuotas_pagadas}`}`],
 };
 
-function casilla(a) {
+/* Un pago se marca solo si ya tiene cuenta (la de pago de la tarjeta). */
+function casilla(a, cuentas) {
   const [etiqueta, ayuda] = TEXTO[a.tipo](a);
-  return campoInterruptor({ nombre: `arreglo_${a.id}`, etiqueta, ayuda, activo: true });
+  const marcada = campoInterruptor({ nombre: `arreglo_${a.id}`, etiqueta, ayuda,
+                                     activo: !a.pideCuenta || Boolean(a.fila.cuenta_id) });
+  if (!a.pideCuenta) return marcada;
+  return marcada + campoSelect({ nombre: `cuenta_${a.id}`, etiqueta: 'Sale de', valor: a.fila.cuenta_id ?? '',
+    opciones: [['', 'Elige la cuenta'], ...cuentas.map((c) => [c.id, c.nombre])] });
 }
 
 function manual({ item, motivo }) {
@@ -35,8 +42,14 @@ function manual({ item, motivo }) {
 }
 
 /** "Con los marcados la app cuadra" o lo que todavía quedaría. */
-export function pintarComprobacion(despues, marcados) {
+export function pintarComprobacion(despues, marcados, sinCuenta = 0) {
   if (!marcados) return '<p class="tenue-2" style="font-size:12.5px">Marca al menos un arreglo.</p>';
+  const avisoCuenta = sinCuenta ? `<p class="warn" style="font-size:12.5px">${icono('alerta', 13)}
+    Elige de qué cuenta salió ${sinCuenta === 1 ? 'el pago marcado' : 'cada pago marcado'}.</p>` : '';
+  return avisoCuenta + resumenComprobacion(despues);
+}
+
+function resumenComprobacion(despues) {
   const pendientes = despues.faltan.length + despues.distintos.length + despues.sobran.length;
   if (despues.diferencia === 0 && !pendientes) {
     return `<p class="pos" style="font-size:13px">${icono('check', 13)} Con estos arreglos la app
@@ -57,13 +70,16 @@ export function pintarComprobacion(despues, marcados) {
       : `quedan ${textoMonto(despues.sinExplicar)} sin explicar`}.</p>`;
 }
 
-/** @param propuesta de proponerArreglos() */
-export function pintarArreglos({ arreglos, manuales }) {
+/**
+ * @param propuesta de proponerArreglos()
+ * @param cuentas   para elegir de dónde salió un pago
+ */
+export function pintarArreglos({ arreglos, manuales }, cuentas = []) {
   if (!arreglos.length && !manuales.length) return '';
   return `
     <div class="card card-plana pila-sm" data-arreglos>
       <p style="font-weight:550">Arreglos que propongo</p>
-      ${arreglos.length ? `<form data-arreglos-form class="pila-sm">${arreglos.map(casilla).join('')}</form>
+      ${arreglos.length ? `<form data-arreglos-form class="pila-sm">${arreglos.map((a) => casilla(a, cuentas)).join('')}</form>
         <div data-comprobacion></div>
         <button type="button" class="btn btn-primario btn-bloque" data-aplicar>Aplicar los marcados</button>`
         : '<p class="tenue" style="font-size:13px">No hay nada que pueda arreglar solo.</p>'}
