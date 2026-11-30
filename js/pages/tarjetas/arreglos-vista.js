@@ -19,9 +19,12 @@ const TEXTO = {
   corregir_monto: (a) => [`Corregir el monto de ${n(a)}`,
     `${textoMonto(a.antes.monto)} → ${textoMonto(a.cambios.monto)}`],
   mover_fecha: (a) => [`Cambiar la fecha de ${n(a)}`, `${f(a.antes.fecha)} → ${f(a.cambios.fecha)}`],
+  configurar_tarjeta: (a) => [`Empezar ${n(a)} con este estado de cuenta`,
+    `Corte el día ${a.cambios.dia_corte}, límite el día ${a.cambios.dia_limite_pago} y saldo inicial de `
+      + `${textoMonto(a.cambios.saldo_inicial)} al ${f(a.cambios.fecha_saldo_inicial)}.`],
   crear_compra_cuotas: (a) => [`Crear la compra a cuotas ${n(a)}`,
     `${textoMonto(a.compra.monto_total)} en ${a.compra.num_cuotas} cuotas, primera el `
-      + `${f(a.compra.fecha_primera_cuota)}; las ${a.compra.cuotas_pagadas} anteriores como ya pagadas. `
+      + `${f(a.compra.fecha_primera_cuota)}; las primeras ${a.compra.cuotas_pagadas} como ya pagadas. `
       + 'El monto sale de la cuota: si tu compra fue de otro, corrígelo después.'],
   crear_traslado: (a) => [`Pasar ${a.ids.length} compras a minicuotas`,
     `${textoMonto(a.traslado.monto_total)}${a.traslado.interes ? ` + comisión ${textoMonto(a.traslado.interes)}` : ''}`
@@ -110,3 +113,30 @@ export function pintarAplicado({ aplicados, error }) {
       <button type="button" class="btn btn-bloque" data-deshacer>Deshacer</button>
     </div>`;
 }
+
+/* -------------------------------------------------------------------- alta --- */
+
+/** Una tarjeta sin nada en la app hasta el corte: empezarla con el estado de cuenta. */
+export function pintarAlta({ arreglos, avisos }, fechaCorte) {
+  return `
+    <div class="card card-plana pila-sm" data-arreglos>
+      <p style="font-weight:550">Empezar la tarjeta con este estado de cuenta</p>
+      <p class="tenue" style="font-size:12.5px">En la app esta tarjeta todavía no tiene nada hasta el
+        ${f(fechaCorte)}. En vez de agregar cada línea, toma el saldo al corte como punto de partida y crea
+        las compras a cuotas que trae. Lo de después del corte lo revisas con tus movimientos recientes.</p>
+      <form data-arreglos-form class="pila-sm">${arreglos.map((a) => casilla(a, [])).join('')}</form>
+      ${avisos.map((a) => `<p class="warn" style="font-size:12.5px">${icono('alerta', 13)} ${escapar(a)}</p>`).join('')}
+      <div data-comprobacion></div>
+      <button type="button" class="btn btn-primario btn-bloque" data-aplicar>Aplicar los marcados</button>
+    </div>`;
+}
+
+export function pintarComprobacionAlta({ saldoApp, saldoBanco, cuadra }, marcados) {
+  if (!marcados) return '<p class="tenue-2" style="font-size:12.5px">Marca al menos un arreglo.</p>';
+  return cuadra
+    ? `<p class="pos" style="font-size:13px">${icono('check', 13)} Con esto la app debe al corte lo mismo que el
+        banco (${textoMonto(saldoBanco)}).</p>`
+    : `<p class="warn" style="font-size:13px">${icono('alerta', 13)} Con esto la app diría ${textoMonto(saldoApp)}
+        al corte y el banco ${textoMonto(saldoBanco)}.</p>`;
+}
+

@@ -25,6 +25,10 @@ async function moverCuotas(contexto, tarjeta, arreglo, compra) {
 /** Aplica UNO y devuelve su reversa. */
 async function aplicarUno(contexto, tarjeta, arreglo, compras) {
   const { movimientos } = contexto;
+  if (arreglo.tipo === 'configurar_tarjeta') {
+    await contexto.tarjetas.actualizar(tarjeta.id, arreglo.cambios);
+    return { op: 'actualizar_tarjeta', id: tarjeta.id, cambios: arreglo.antes };
+  }
   if (arreglo.fila) {
     const creado = await movimientos.crear(arreglo.fila);
     return { op: 'eliminar_mov', id: creado.id };
@@ -49,6 +53,7 @@ const REVERSAS = {
   eliminar_mov: ({ movimientos }, r) => movimientos.eliminar(r.id),
   actualizar_mov: ({ movimientos }, r) => movimientos.actualizar(r.id, r.cambios),
   eliminar_compra: ({ compras }, r) => compras.eliminar(r.id),
+  actualizar_tarjeta: ({ tarjetas }, r) => tarjetas.actualizar(r.id, r.cambios),
   restaurar_cuotas: async (contexto, r) => {
     await contexto.compras.actualizar(r.compra_id, r.compra);
     const ahora = await cuotasDe(contexto, r.compra_id);

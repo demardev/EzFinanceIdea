@@ -7,6 +7,7 @@
 --    { op: 'actualizar_mov', id, cambios }         un monto o una fecha que se cambió
 --    { op: 'eliminar_compra', id }                 una compra a cuotas o un traslado nuevos
 --    { op: 'restaurar_cuotas', compra_id, compra, cuotas }   cuotas que se movieron
+--    { op: 'actualizar_tarjeta', id, cambios }     la tarjeta que se empezó con un estado de cuenta
 --  Se ejecutan del último al primero (js/pages/tarjetas/arreglos.js) y el lote se borra.
 -- ============================================================================
 

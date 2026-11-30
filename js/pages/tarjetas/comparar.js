@@ -5,12 +5,14 @@
 
 import { emparejarEstado } from '../../calc/emparejar-estado.js';
 import { proponerArreglos, comprobarArreglos } from '../../calc/arreglos-estado.js';
+import { esTarjetaNueva, proponerAlta, comprobarAlta } from '../../calc/alta-desde-estado.js';
 import { hoyISO, formatearFecha } from '../../calc/fechas.js';
 import { confirmar } from '../../ui/confirmar.js';
 import { avisoError } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
 import { pintarComparacion } from './comparacion-vista.js';
-import { pintarArreglos, pintarComprobacion, pintarAplicado } from './arreglos-vista.js';
+import { pintarArreglos, pintarComprobacion, pintarAplicado, pintarAlta,
+         pintarComprobacionAlta } from './arreglos-vista.js';
 import { aplicarArreglos } from './arreglos.js';
 
 const BOTON = `
@@ -38,13 +40,15 @@ const marcadosDe = (zona, arreglos) => arreglos
 
 const sinCuentaDe = (marcados) => marcados.filter((a) => a.pideCuenta && !a.fila.cuenta_id).length;
 
-/** Repinta "qué pasaría" cada vez que se marca, desmarca o elige una cuenta. */
-function conectarCasillas(zona, arreglos, entrada) {
+/**
+ * Repinta "qué pasaría" cada vez que se marca, desmarca o elige algo.
+ * @param revisar (marcados, sinCuenta) => HTML de la comprobación
+ */
+function conectarCasillas(zona, arreglos, revisar) {
   const refrescar = () => {
     const marcados = marcadosDe(zona, arreglos);
     const sinCuenta = sinCuentaDe(marcados);
-    zona.querySelector('[data-comprobacion]').innerHTML =
-      pintarComprobacion(comprobarArreglos(marcados, entrada), marcados.length, sinCuenta);
+    zona.querySelector('[data-comprobacion]').innerHTML = revisar(marcados, sinCuenta);
     zona.querySelector('[data-aplicar]').disabled = !marcados.length || sinCuenta > 0;
   };
   zona.querySelector('[data-arreglos-form]').addEventListener('change', (evento) => {
@@ -66,7 +70,7 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
   });
   if (!ok) return;
   const descripcion = `${plural(marcados.length, 'arreglo', 'arreglos')} · ${documentoDe(entrada.lectura)}`;
-  const resultado = await aplicarArreglos(ctx.contexto, ctx.tarjeta, marcados, entrada.compras, descripcion);
+  const resultado = await aplicarArreglos(ctx.contexto, entrada.tarjeta, marcados, entrada.compras, descripcion);
   await ctx.alCambiar();
   ctx.alAplicar?.(zona.closest('[data-comparacion]'));
   zona.innerHTML = pintarAplicado(resultado);
@@ -83,20 +87,37 @@ async function aplicar(zona, arreglos, ctx, entrada, volver) {
   });
 }
 
+function conectarAplicar(destino, zona, arreglos, ctx, entrada) {
+  zona.querySelector('[data-aplicar]').addEventListener('click', () =>
+    aplicar(zona, arreglos, ctx, entrada, () => comparar(destino, entrada.lectura, ctx)).catch(avisoError));
+}
+
+/* Una tarjeta sin nada en la app hasta el corte: empezarla con el estado de cuenta. */
+function mostrarAlta(destino, entrada, ctx) {
+  const propuesta = proponerAlta(entrada);
+  destino.innerHTML = pintarAlta(propuesta, entrada.lectura.fecha_corte);
+  const zona = destino.querySelector('[data-arreglos]');
+  conectarCasillas(zona, propuesta.arreglos,
+    (marcados) => pintarComprobacionAlta(comprobarAlta(marcados, entrada), marcados.length));
+  conectarAplicar(destino, zona, propuesta.arreglos, ctx, entrada);
+}
+
 /** Compara y pinta comparación + arreglos en `destino`. */
 function comparar(destino, lectura, ctx) {
-  const { movimientos, compras, categorias, cuentas = [] } = ctx.obtenerDatos();
-  const entrada = { lectura, tarjeta: ctx.tarjeta, movimientos, compras, categorias, hoy: hoyISO() };
+  const { movimientos, compras, categorias, cuentas = [], tarjetas = [] } = ctx.obtenerDatos();
+  /* La tarjeta recién recargada: un alta le cambia el corte y el saldo inicial. */
+  const tarjeta = tarjetas.find((t) => t.id === ctx.tarjeta.id) ?? ctx.tarjeta;
+  const entrada = { lectura, tarjeta, movimientos, compras, categorias, hoy: hoyISO() };
+  destino.recomparar = () => comparar(destino, lectura, ctx);
+  if (esTarjetaNueva(entrada)) return mostrarAlta(destino, entrada, ctx);
   const resultado = emparejarEstado(entrada);
   const propuesta = proponerArreglos(resultado, entrada);
-  destino.recomparar = () => comparar(destino, lectura, ctx);
   destino.innerHTML = pintarComparacion(resultado) + pintarArreglos(propuesta, cuentas);
   const zona = destino.querySelector('[data-arreglos]');
   if (!zona || !propuesta.arreglos.length) return;
-  conectarCasillas(zona, propuesta.arreglos, entrada);
-  zona.querySelector('[data-aplicar]').addEventListener('click', () =>
-    aplicar(zona, propuesta.arreglos, ctx, entrada, () => comparar(destino, lectura, ctx))
-      .catch(avisoError));
+  conectarCasillas(zona, propuesta.arreglos, (marcados, sinCuenta) =>
+    pintarComprobacion(comprobarArreglos(marcados, entrada), marcados.length, sinCuenta));
+  conectarAplicar(destino, zona, propuesta.arreglos, ctx, entrada);
 }
 
 /**

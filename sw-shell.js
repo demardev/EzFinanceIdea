@@ -56,6 +56,7 @@ self.SHELL = [
   'js/calc/arreglos-estado.js',
   'js/calc/arreglos-cuotas.js',
   'js/calc/financiamientos.js',
+  'js/calc/alta-desde-estado.js',
   'js/calc/plan/asignar.js',
   'js/calc/plan/linea-tiempo.js',
   'js/calc/plan/proyeccion-tarjeta.js',

@@ -50,7 +50,14 @@ mano en noviembre de 2026 (ver "El caso que lo originó", al final).
    (`eliminar_mov`, `actualizar_mov`, `eliminar_compra`, `restaurar_cuotas`) y el lote
    se guarda en `asistente_cambios` (sql/18, cada usuario ve solo los suyos). Se deshace
    desde la hoja o después, en "Arreglos del asistente" del menú de la tarjeta.
-6. Alta de tarjeta desde estado de cuenta. 7. Categorías con IA.
+6. **Alta desde estado de cuenta (hecho, modo A).** Si la tarjeta no tiene nada en la app
+   hasta la fecha de corte (`esTarjetaNueva`), en vez de comparar se propone
+   `configurar_tarjeta` (día de corte y límite, saldo inicial = saldo al corte) y las
+   compras a cuotas que trae, con las cuotas hasta ese corte como ya pagadas; se comprueba
+   que la app deba al corte lo mismo que el banco (`js/calc/alta-desde-estado.js`).
+   Avisa si el estado de cuenta es viejo y que el día límite puede estar corrido. El
+   modo B (crear también las líneas del estado de cuenta) no se hizo.
+7. Categorías con IA.
 
 ## Paso 1 — Leer y comprobar (hecho)
 
