@@ -1,0 +1,70 @@
+/* Movimiento de Tarjetas: la pila se abre con la curva de iOS y, al elegir una
+   tarjeta (o al entrar al detalle), la línea del ciclo avanza hasta hoy, la
+   meta (el día de pago) brilla y lo recorrido tiene un destello que lo recorre.
+   Es la excepción pedida a "sin animaciones decorativas": solo aquí. */
+
+.tarjetas-pila{ --curva:cubic-bezier(.32,.72,0,1); }
+.tarjeta{ transition:margin-top 460ms var(--curva); }
+.tarjeta-info{ transition:grid-template-rows 460ms var(--curva), opacity 240ms ease; }
+.tarjeta.abierta .tarjeta-info{ transition:grid-template-rows 460ms var(--curva), opacity 360ms ease 120ms; }
+.tarjetas-pila .plastico{ transition:transform 160ms ease; }
+.tarjetas-pila .plastico:active{ transform:scale(.985); }
+
+/* Avance: lo recorrido crece desde el corte y el punto de hoy lo acompaña. */
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-hecho{
+  transform-origin:left center; overflow:hidden;
+  animation:ciclo-avanza 1100ms var(--curva, cubic-bezier(.32,.72,0,1)) 180ms both;
+}
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-hoy{
+  animation:ciclo-hoy-avanza 1100ms cubic-bezier(.32,.72,0,1) 180ms both;
+}
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-l{ animation:ciclo-aparece 400ms ease 700ms both; }
+@keyframes ciclo-avanza{ from{ transform:scaleX(0); } }
+@keyframes ciclo-hoy-avanza{ from{ left:0; opacity:0; } 12%{ opacity:1; } }
+@keyframes ciclo-aparece{ from{ opacity:0; } }
+
+/* Vivo: un destello corto recorre lo que ya pasó del ciclo, cada tanto. */
+.ciclo-hecho::after{
+  content:''; position:absolute; inset:0; width:40%;
+  background:linear-gradient(90deg, transparent, var(--fg), transparent);
+  transform:translateX(-100%); opacity:0;
+}
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-hecho::after{
+  animation:ciclo-destello 2800ms ease-in-out 1300ms infinite;
+}
+@keyframes ciclo-destello{
+  0%{ transform:translateX(-100%); opacity:0; }
+  15%{ opacity:.9; }
+  60%, 100%{ transform:translateX(260%); opacity:0; }
+}
+
+/* La meta brilla: un halo de su color (ámbar, rojo o verde) que late. */
+.ciclo-pago{ color:var(--fg); }
+.ciclo-pago.warn{ color:var(--warn); }
+.ciclo-pago.neg{ color:var(--neg); }
+.ciclo-pago.cubierto{ color:var(--pos); }
+.ciclo-pago::after{
+  content:''; position:absolute; left:50%; top:50%; width:16px; height:16px;
+  margin:-8px 0 0 -8px; border-radius:50%; border:1.5px solid currentColor; opacity:0;
+}
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-pago{
+  animation:meta-llega 500ms ease 1100ms both, meta-brilla 2400ms ease-in-out 1600ms infinite;
+}
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-pago::after{
+  animation:meta-onda 2400ms ease-out 1600ms infinite;
+}
+@keyframes meta-llega{ 0%{ transform:scaleY(.3); } 60%{ transform:scaleY(1.25); } }
+@keyframes meta-brilla{
+  0%, 100%{ box-shadow:0 0 0 0 transparent; }
+  50%{ box-shadow:0 0 10px 2px currentColor; }
+}
+@keyframes meta-onda{
+  0%{ transform:scale(.4); opacity:.8; }
+  70%, 100%{ transform:scale(1.9); opacity:0; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .tarjeta, .tarjeta-info, .tarjetas-pila .plastico{ transition:none; }
+  .ciclo-hecho, .ciclo-hoy, .ciclo-l, .ciclo-pago,
+  .ciclo-hecho::after, .ciclo-pago::after{ animation:none !important; }
+}

@@ -51,5 +51,7 @@ export function alternarTarjeta(contenedor, id) {
     const abrir = s.dataset.tarjeta === id && !s.classList.contains('abierta');
     s.classList.toggle('abierta', abrir);
     s.querySelector('[data-elegir]')?.setAttribute('aria-expanded', String(abrir));
+    /* Cuando termina de abrirse, que quede a la vista sin saltos. */
+    if (abrir) setTimeout(() => s.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 480);
   });
 }

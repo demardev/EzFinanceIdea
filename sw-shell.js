@@ -18,6 +18,7 @@ self.SHELL = [
   'css/componentes.css',
   'css/piezas.css',
   'css/tarjetas.css',
+  'css/tarjetas-movimiento.css',
   'css/listas.css',
   'css/overlays.css',
   'css/plan.css',
