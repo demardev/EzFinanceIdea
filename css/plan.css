@@ -1,14 +1,27 @@
-/* Estilos de la pantalla Plan (veredicto, sobres, alertas) y de las gráficas:
-   la de saldo en SVG y la de barras del negocio. */
+/* Estilos de la pantalla Plan (sobres, alertas) y de las gráficas: la de
+   saldo en SVG y la de barras del negocio. El tablero y la agenda están en
+   plan-agenda.css. */
 
 /* -------------------------------------------------------------- gráfica --- */
-.grafica{ display:block; width:100%; height:auto; overflow:visible; }
-.g-area{ fill:color-mix(in srgb, var(--fg) 8%, transparent); }
+.grafica-plan{ display:block; width:100%; height:auto; margin-top:14px; overflow:visible; }
+.g-base{ stroke:var(--line); }
+.g-mes{ stroke:var(--line); stroke-dasharray:2 3; }
+.g-txt{ fill:var(--fg-3); font-size:11px; text-anchor:middle; }
+.g-area{ fill:color-mix(in srgb, var(--fg) 6%, transparent); }
 .g-area-neg{ fill:color-mix(in srgb, var(--neg) 22%, transparent); }
-.g-linea{ fill:none; stroke:var(--fg); stroke-width:1.5; stroke-linejoin:round; }
-.g-linea-neg{ fill:none; stroke:var(--neg); stroke-width:1.5; stroke-linejoin:round; }
-.g-cero{ stroke:var(--line); stroke-width:1; stroke-dasharray:3 3; }
-.g-marca{ fill:var(--bg); stroke:var(--warn); stroke-width:2; }
+.g-cero{ stroke:var(--line); stroke-dasharray:3 3; }
+.g-linea{ fill:none; stroke:var(--fg); stroke-width:1.75; stroke-linejoin:round; }
+.g-linea-neg{ fill:none; stroke:var(--neg); stroke-width:1.75; stroke-linejoin:round; }
+.g-entra{ fill:var(--pos); stroke:var(--bg-2); stroke-width:2; }
+.g-sale{ stroke:var(--neg); stroke-width:1.5; stroke-linecap:round; opacity:.8; }
+.g-hoy{ fill:var(--fg); stroke:var(--bg-2); stroke-width:3; }
+.grafica-pie{ display:flex; justify-content:space-between; align-items:flex-end; font-size:12px; color:var(--fg-3); }
+.grafica-pie b{ color:var(--fg-2); font-weight:500; }
+.grafica-pie .derecha{ text-align:right; }
+.grafica-leyenda{ display:flex; align-items:center; gap:6px; }
+.grafica-leyenda i{ display:inline-block; }
+.pt-entra{ width:7px; height:7px; border-radius:50%; background:var(--pos); }
+.pt-sale{ width:2px; height:9px; border-radius:1px; background:var(--neg); margin-left:6px; }
 
 /* ------------------------------------------------- gráfica de barras --- */
 .barras{
@@ -32,16 +45,6 @@
   background:color-mix(in srgb, var(--fg) 8%, transparent);
 }
 .barra-h > span{ display:block; height:100%; border-radius:2px; background:var(--pos); }
-
-/* --------------------------------------------------------- veredicto ----- */
-.veredicto{ padding:18px var(--sep); border-radius:var(--r); border:1px solid var(--line); }
-.veredicto h2{ font-size:22px; font-weight:660; letter-spacing:-0.02em; margin-bottom:4px; }
-.veredicto.alcanza{ border-color:color-mix(in srgb, var(--pos) 45%, transparent); }
-.veredicto.alcanza h2{ color:var(--pos); }
-.veredicto.justo{ border-color:color-mix(in srgb, var(--warn) 45%, transparent); }
-.veredicto.justo h2{ color:var(--warn); }
-.veredicto.no-alcanza{ border-color:color-mix(in srgb, var(--neg) 45%, transparent); }
-.veredicto.no-alcanza h2{ color:var(--neg); }
 
 /* ------------------------------------------------------------- sobres ---- */
 .sobre{ border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }

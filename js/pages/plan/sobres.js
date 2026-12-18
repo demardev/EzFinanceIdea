@@ -109,9 +109,5 @@ export function bloqueSobres(sobres, { nombresColchon = [] } = {}) {
   }
   const filas = sobres.map((s, i) =>
     sobre(s, elegidos.get(claveDe(s)) ?? i === 0, nombresColchon));
-  return `
-    <div>
-      <p class="seccion-titulo">Sobres por ingreso</p>
-      <div class="pila-sm">${filas.join('')}</div>
-    </div>`;
+  return `<div class="pila-sm">${filas.join('')}</div>`;
 }

@@ -1,16 +1,19 @@
-/* Pinta el planificador. No hace aritmética: recibe todo calculado y lo
-   redacta en español llano. */
+/* Pinta el planificador: el horizonte, un tablero con el veredicto y la
+   gráfica, lo que no se cubre y tres pestañas (agenda, sobres, por mover).
+   No hace aritmética: recibe todo calculado y lo redacta en español llano. */
 
 import { icono } from '../../iconos/render.js';
 import { escapar } from '../../ui/texto.js';
 import { textoMonto } from '../../ui/privacidad.js';
 import { formatearFecha } from '../../calc/fechas.js';
-import { graficaSaldo, piesDeGrafica } from '../../ui/grafica.js';
+import { graficaPlan, piesDeGrafica } from '../../ui/grafica.js';
+import { pastillas } from '../../ui/pastillas.js';
 import { bloqueSobres } from './sobres.js';
+import { pestanaAgenda, pestanaPorMover } from './agenda.js';
 
 const TITULO = { alcanza: 'Alcanza', justo: 'Justo', 'no-alcanza': 'No alcanza' };
 
-function frase(v) {
+function frase(v, hoy) {
   if (v.nivel === 'no-alcanza' && v.primerFaltante) {
     const f = v.primerFaltante;
     return `Lo primero que se cae es ${escapar(f.nombre)} el ${formatearFecha(f.fecha)}. `
@@ -25,82 +28,66 @@ function frase(v) {
       ? `Sale con los gastos variables en su mínimo, pero si se van al máximo te quedas corto.`
       : `Cubres todo, pero no te sobra nada: quedas en ${textoMonto(v.libreBase)}.`;
   }
-  return `Cubres todo lo del horizonte y te quedan ${textoMonto(v.libreBase)} libres.`;
+  /* "Alcanza" ya lo dice el título y lo libre está en las cifras: aquí va
+     lo más justo del camino. */
+  const d = v.diaMasAjustado;
+  return !d || d.fecha === hoy ? 'Cubres todo y nunca bajas de lo que tienes hoy.'
+    : `Cubres todo. Lo más justo es el ${formatearFecha(d.fecha)}, con ${textoMonto(d.total)}.`;
 }
 
-function veredicto(v) {
+/* El tablero: el veredicto, cuánto entra, sale y queda, y la gráfica. */
+function tablero(v, base, { totales, agenda, hasta }) {
+  const salidas = agenda.meses.flatMap((m) => m.dias.flatMap((d) =>
+    d.eventos.filter((e) => e.tipo === 'sale')));
   return `
-    <div class="veredicto ${v.nivel}">
-      <h2>${TITULO[v.nivel]}</h2>
-      <p class="tenue">${frase(v)}</p>
-    </div>`;
+    <section class="tablero ${v.nivel}">
+      <p class="tablero-veredicto"><span class="punto"></span><b>${TITULO[v.nivel]}</b></p>
+      <p class="tablero-frase">${frase(v, base.serie[0]?.fecha)}</p>
+      <div class="tablero-cifras">
+        <div><span>Entra</span><b class="monto">${textoMonto(totales.entra)}</b></div>
+        <div><span>Sale</span><b class="monto">${textoMonto(totales.sale)}</b></div>
+        <div><span>Libre al ${formatearFecha(hasta)}</span>
+          <b class="monto ${v.libreBase < 0 ? 'neg' : 'pos'}">${textoMonto(v.libreBase)}</b></div>
+      </div>
+      ${graficaPlan(base.serie, {
+        entradas: base.sobres.filter((s) => !s.esHoy).map((s) => s.fecha), salidas })}
+      ${piesDeGrafica(base.serie)}
+      ${rango(v)}
+    </section>`;
 }
 
-function alerta(texto, clase = '') {
-  return `<div class="alerta ${clase}">${icono('alerta', 16)}<span>${texto}</span></div>`;
+function alerta(texto) {
+  return `<div class="alerta">${icono('alerta', 16)}<span>${texto}</span></div>`;
 }
 
-function alertas(v, nombres) {
-  const filas = v.faltantes.map((f) =>
+/* Lo que no se cubre va siempre a la vista, fuera de las pestañas. */
+function faltantes(v) {
+  return v.faltantes.map((f) =>
     alerta(`<strong>${escapar(f.nombre)}</strong> vence el ${formatearFecha(f.fecha)} y no hay `
-         + `con qué cubrirlo: te faltan ${textoMonto(f.monto)}.`));
-
-  const movidas = v.transferencias.map((t) =>
-    alerta(`Mueve ${textoMonto(t.monto)} de <strong>${escapar(nombres[t.desde] ?? t.desde)}</strong> `
-         + `a <strong>${escapar(nombres[t.hacia] ?? t.hacia)}</strong> antes del `
-         + `${formatearFecha(t.antesDe)}.`, 'warn'));
-
-  return [...filas, ...movidas].join('');
+         + `con qué cubrirlo: te faltan ${textoMonto(f.monto)}.`)).join('');
 }
 
 function rango(v) {
   if (v.libreBase === v.librePesimista) return '';
   return `
-    <p class="tenue" style="font-size:13px">
-      Si los gastos variables se van al máximo, te quedan
-      ${textoMonto(v.librePesimista)} en vez de ${textoMonto(v.libreBase)}.
-    </p>`;
+    <p class="tablero-nota">Si los gastos variables se van al máximo, te quedan
+      ${textoMonto(v.librePesimista)} en vez de ${textoMonto(v.libreBase)}.</p>`;
 }
 
-/* Si el punto más bajo es hoy, "el día más ajustado es hoy" no dice nada: lo
-   que importa es que el saldo nunca baja de ahí. */
-function fraseAjustado(d, serie) {
-  if (!d) return '';
-  if (d.fecha === serie[0]?.fecha && d.total >= 0) {
-    return `Tu saldo no baja de lo que tienes hoy en todo el horizonte.`;
-  }
-  return `El día más ajustado es el ${formatearFecha(d.fecha)}, con ${textoMonto(d.total)}.`;
-}
+const ETIQUETA = { agenda: 'Agenda', sobres: 'Sobres', mover: 'Por mover' };
 
-function bloqueGrafica(base) {
-  const d = base.diaMasAjustado;
+function pestanas(activa, cuantos) {
   return `
-    <div class="card">
-      <p class="seccion-titulo" style="margin-bottom:10px">Saldo día a día</p>
-      ${graficaSaldo(base.serie, d)}
-      ${piesDeGrafica(base.serie)}
-      ${d ? `<p class="tenue-2" style="font-size:12.5px;margin-top:6px">
-        ${fraseAjustado(d, base.serie)}</p>` : ''}
+    <div class="pestanas" role="tablist">${Object.keys(cuantos).map((p) => `
+      <button type="button" class="pestana ${p === activa ? 'activa' : ''}" data-pestana="${p}"
+              role="tab" aria-selected="${p === activa}">${ETIQUETA[p]}
+        <span class="pestana-n ${p === 'mover' ? 'warn' : ''}">${cuantos[p]}</span></button>`).join('')}
     </div>`;
 }
 
-/* "Horizonte" no dice nada por sí solo: al lado va hasta qué día mira el
-   plan, que es lo que de verdad cambia el resultado. */
-function barraHorizonte({ horizonte, horizontes, hasta }) {
-  const opciones = horizontes.map(([clave, etiqueta]) =>
-    `<option value="${clave}" ${clave === horizonte ? 'selected' : ''}>${etiqueta}</option>`).join('');
-  return `
-    <div>
-      <div class="seccion-barra" style="margin-bottom:2px">
-        <span class="seccion-titulo" style="margin:0">Horizonte</span>
-        <select id="sel-horizonte" class="enlace-accion activo"
-                style="border:none;background:none">${opciones}</select>
-      </div>
-      <p class="tenue-2" style="font-size:12.5px">
-        Hasta dónde mira el plan: cuenta solo los ingresos y pagos que caen
-        de hoy al ${formatearFecha(hasta)}.
-      </p>
-    </div>`;
+/* El horizonte, como las pastillas de los tramos de Tarjetas. */
+function barraHorizonte({ horizonte, horizontes }) {
+  return `<div class="plan-horizonte">${pastillas({ opciones: horizontes, valor: horizonte })}</div>`;
 }
 
 function sinDatos() {
@@ -119,9 +106,9 @@ function sinDatos() {
 /* Sin gastos variables el veredicto asume que no comes ni te mueves: hay que
    decirlo junto al veredicto, no enterrado en Ajustes. */
 function avisoSinVariables() {
-  return alerta('No tienes gastos variables: este plan asume que no gastas nada en '
-    + 'comida, gasolina ni salidas. Agrégalos en Ajustes → Fijos y variables para '
-    + 'que el veredicto sea real.', 'warn');
+  return `<p class="aviso-quieto">${icono('alerta', 14)}<span class="crece">Sin gastos variables, el
+    plan supone que no gastas en comida, gasolina ni salidas. Agrégalos en Ajustes → Fijos y
+    variables.</span></p>`;
 }
 
 /* Decir qué ingresos no se cuentan: si no, un ingreso que desaparece del plan
@@ -133,25 +120,29 @@ function notaSinFecha(nombres) {
     plan cuando los registras como movimiento.</p>`;
 }
 
-export function pintarPlan(contenedor, {
-  v, base, nombres, horizonte, horizontes, hasta, sinVariables = false, sinFecha = [],
-  nombresColchon = [],
-}) {
+function cuerpo(pestana, d) {
+  if (pestana === 'sobres') return bloqueSobres(d.base.sobres, { nombresColchon: d.nombresColchon });
+  if (pestana === 'mover') return pestanaPorMover(d.mover, d.nombres);
+  return `${d.sinVariables ? avisoSinVariables() : ''}${notaSinFecha(d.sinFecha)}
+    ${pestanaAgenda(d.agenda, d.nombres)}`;
+}
+
+export function pintarPlan(contenedor, d) {
+  const { v, horizonte, horizontes } = d;
   if (v.nivel === 'vacio') {
     contenedor.innerHTML = `
-      <div class="pila">${barraHorizonte({ horizonte, horizontes, hasta })}${sinDatos()}</div>`;
+      <div class="pila">${barraHorizonte({ horizonte, horizontes })}${sinDatos()}</div>`;
     return;
   }
-
+  const cuantos = { agenda: d.agenda.meses.reduce((n, m) => n + m.dias.length, 0),
+    sobres: d.base.sobres.length, ...(d.mover.length ? { mover: d.mover.length } : {}) };
+  const pestana = cuantos[d.pestana] === undefined ? 'agenda' : d.pestana;
   contenedor.innerHTML = `
-    <div class="pila">
-      ${barraHorizonte({ horizonte, horizontes, hasta })}
-      ${veredicto(v)}
-      ${sinVariables ? avisoSinVariables() : ''}
-      ${alertas(v, nombres)}
-      ${notaSinFecha(sinFecha)}
-      ${rango(v)}
-      ${bloqueSobres(base.sobres, { nombresColchon })}
-      ${bloqueGrafica(base)}
+    <div class="pila plan">
+      ${barraHorizonte({ horizonte, horizontes })}
+      ${tablero(v, d.base, d)}
+      ${faltantes(v)}
+      ${pestanas(pestana, cuantos)}
+      <div class="pestana-cuerpo">${cuerpo(pestana, d)}</div>
     </div>`;
 }

@@ -129,7 +129,7 @@ export function asignar({ eventos, saldos, colchon = 0, desde, hasta }) {
   const saldoInicial = totalDe(estado);
   const caja = {
     deltas: {}, transferencias: [], faltantes: [],
-    sobres: [sobreNuevo('Saldo de hoy', desde, saldoInicial)],
+    sobres: [{ ...sobreNuevo('Saldo de hoy', desde, saldoInicial), esHoy: true }],
   };
 
   recorrer(eventos, estado, caja);

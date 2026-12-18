@@ -7,6 +7,8 @@ import { construirLineaTiempo, colchonDelPeriodo, hayGastosVariables,
          ingresosSinFecha, variablesEnEfectivo } from '../../calc/plan/linea-tiempo.js';
 import { asignar } from '../../calc/plan/asignar.js';
 import { evaluar } from '../../calc/plan/veredicto.js';
+import { agendaDelPlan, moverPorFecha, totalesDelPlan } from '../../calc/plan/agenda.js';
+import { conectarPastillas } from '../../ui/pastillas.js';
 import { saldosPorCuenta } from '../../calc/saldos.js';
 import { ADELANTO } from '../../calc/plan/registrado.js';
 import { hoyISO, mesDe, rangoDelMes, sumarMeses, sumarDias } from '../../calc/fechas.js';
@@ -14,9 +16,9 @@ import { avisoError } from '../../ui/toast.js';
 
 /* Abierto/cerrado por tabla: agregar un horizonte es agregar una entrada. */
 const HORIZONTES = {
-  mes:  { etiqueta: 'Este mes',        hasta: (hoy) => rangoDelMes(mesDe(hoy)).hasta },
-  d30:  { etiqueta: 'Próximos 30 días', hasta: (hoy) => sumarDias(hoy, 30) },
-  d60:  { etiqueta: 'Próximos 60 días', hasta: (hoy) => sumarDias(hoy, 60) },
+  mes:  { etiqueta: 'Este mes', hasta: (hoy) => rangoDelMes(mesDe(hoy)).hasta },
+  d30:  { etiqueta: '30 días',  hasta: (hoy) => sumarDias(hoy, 30) },
+  d60:  { etiqueta: '60 días',  hasta: (hoy) => sumarDias(hoy, 60) },
   m3:   { etiqueta: '3 meses',          hasta: (hoy) => sumarMeses(hoy, 3) },
 };
 
@@ -63,7 +65,7 @@ async function cargarDatos({ planItems, cuentas, tarjetas, movimientos, compras 
   };
 }
 
-function pintarConDatos(contenedor, { datos, saldos, horizonte }) {
+function pintarConDatos(contenedor, { datos, saldos, horizonte, pestana }) {
   const hoy = hoyISO();
   const hasta = HORIZONTES[horizonte].hasta(hoy);
   /* Dos corridas: la base con los variables al mínimo y la pesimista al
@@ -75,7 +77,11 @@ function pintarConDatos(contenedor, { datos, saldos, horizonte }) {
     v: evaluar({ base, pesimista }),
     base,
     nombres: indiceDeNombres(datos),
+    agenda: agendaDelPlan(base),
+    totales: totalesDelPlan(base),
+    mover: moverPorFecha(base.transferencias),
     horizonte,
+    pestana,
     hasta,
     sinVariables: !hayGastosVariables(datos.planItems),
     sinFecha: ingresosSinFecha(datos.planItems),
@@ -88,22 +94,24 @@ function pintarConDatos(contenedor, { datos, saldos, horizonte }) {
    listeners delegados sobreviven a los repintados. */
 function conectar(contenedor, estado, repintar) {
   contenedor.addEventListener('click', (evento) => {
+    const pestana = evento.target.closest('[data-pestana]');
+    if (pestana) { estado.pestana = pestana.dataset.pestana; repintar(); return; }
     const boton = evento.target.closest('[data-sobre]');
     if (!boton) return;
     alternarSobre(boton.dataset.sobre, boton.dataset.abierto === '1');
     repintar();
   });
 
-  contenedor.addEventListener('change', (evento) => {
-    if (evento.target.id !== 'sel-horizonte') return;
-    estado.horizonte = evento.target.value;
+  conectarPastillas(contenedor, (valor) => {
+    estado.horizonte = valor;
     localStorage.setItem(CLAVE_HORIZONTE, estado.horizonte);
     repintar();
   });
 }
 
 export async function montarPlan(contenedor, contexto) {
-  const estado = { horizonte: localStorage.getItem(CLAVE_HORIZONTE) || 'mes', datos: null, saldos: {} };
+  const estado = { horizonte: localStorage.getItem(CLAVE_HORIZONTE) || 'mes', pestana: 'agenda',
+                   datos: null, saldos: {} };
   const repintar = () => pintarConDatos(contenedor, estado);
   conectar(contenedor, estado, repintar);
 
