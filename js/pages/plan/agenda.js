@@ -18,13 +18,23 @@ function conQue(e) {
     : `con ${escapar(e.con.nombre)} del ${formatearFecha(e.con.fecha)}`;
 }
 
+/* Junto al monto de cada transferencia sugerida, en la Agenda y en Por mover:
+   abre el formulario ya lleno (mover.js). */
+function botonRegistrar({ desde, hacia, monto, antesDe }, nombres) {
+  return `<button class="icono-btn btn-mover" type="button" data-registrar-mover data-desde="${desde}"
+    data-hacia="${hacia}" data-monto="${monto}" data-antes-de="${antesDe}"
+    aria-label="Registrar la transferencia de ${escapar(nombres[desde] ?? '')} a ${escapar(nombres[hacia] ?? '')}">
+    ${icono('plus', 16)}</button>`;
+}
+
 function evento(e, nombres) {
   if (e.tipo === 'mover') {
     return `
       <div class="ev ev-mover"><span class="ev-ico">${icono('arrows', 16)}</span>
         <span class="crece"><span class="ev-nombre">Mueve de ${cuenta(nombres, e.desde)} a ${cuenta(nombres, e.hacia)}</span>
           <span class="ev-sub">antes de pagar lo de este día</span></span>
-        <span class="monto warn">${textoMonto(e.monto)}</span></div>`;
+        <span class="monto warn">${textoMonto(e.monto)}</span>
+        ${botonRegistrar({ ...e, antesDe: e.fecha }, nombres)}</div>`;
   }
   const entra = e.tipo === 'entra';
   return `
@@ -75,9 +85,8 @@ export function pestanaPorMover(mover, nombres) {
           <span class="ev-ico">${icono('arrows', 16)}</span>
           <span class="crece">Antes del ${formatearFecha(m.antesDe)}
             <span class="ev-sub">de ${cuenta(nombres, m.desde)} a ${cuenta(nombres, m.hacia)}</span></span>
-          <span class="por-mover-der"><span class="monto">${textoMonto(m.monto)}</span>
-            <button class="btn btn-sm" type="button" data-registrar-mover data-desde="${m.desde}"
-              data-hacia="${m.hacia}" data-monto="${m.monto}" data-antes-de="${m.antesDe}">Registrar</button></span>
+          <span class="monto">${textoMonto(m.monto)}</span>
+          ${botonRegistrar(m, nombres)}
         </div>`).join('')}
     </div>`;
 }
