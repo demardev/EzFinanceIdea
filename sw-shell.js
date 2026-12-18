@@ -96,6 +96,7 @@ self.SHELL = [
   'js/pages/ajustes/atajo.js',
   'js/pages/ajustes/categorias-form.js',
   'js/pages/ajustes/categorias.js',
+  'js/pages/ajustes/categorias-vista.js',
   'js/pages/ajustes/clientes-form.js',
   'js/pages/ajustes/clientes.js',
   'js/pages/ajustes/cuentas-form.js',

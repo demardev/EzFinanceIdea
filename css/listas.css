@@ -33,6 +33,15 @@
 .fila-acciones{ display:flex; align-items:center; gap:0; flex:none; }
 .fila-acciones .icono-btn{ margin-right:0; }
 
+/* Subcategoría desplegada bajo su principal: sangrada, más baja y con
+   editar/eliminar discretos. */
+.fila-sub{ min-height:44px; padding-top:6px; padding-bottom:6px; padding-left:calc(var(--sep) + 22px);
+           background:var(--bg-3); }
+.fila-sub .fila-cuerpo{ min-height:40px; }
+.fila-sub .icono-caja{ width:28px; height:28px; border-radius:8px; background:var(--bg-2); }
+.fila-sub .titulo{ font-size:14px; font-weight:480; }
+.fila-acciones.sutil .icono-btn{ width:38px; height:38px; color:var(--fg-3); }
+
 /* ----------------------------------------------------- fila deslizable --- */
 /* El botón vive detrás; la fila se desplaza encima para descubrirlo. */
 .fila-deslizable{ position:relative; overflow:hidden; }

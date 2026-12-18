@@ -15,7 +15,7 @@ function acciones(id, modoOrden) {
 }
 
 /** El botón que se descubre al deslizar la fila hacia la izquierda. */
-function accionBorrar(id) {
+export function accionBorrar(id) {
   return `
     <button class="borrar-deslizado" type="button" data-borrar="${id}">
       ${icono('basura', 18)} Eliminar
