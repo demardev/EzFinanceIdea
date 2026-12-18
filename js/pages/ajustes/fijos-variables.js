@@ -89,70 +89,72 @@ function indices({ cuentas, tarjetas, categorias }) {
   return { nombres, iconos };
 }
 
+async function recargar(s) {
+  const { planItems, cuentas, tarjetas, categorias } = s.contexto;
+  const [i, c, t, k] = await Promise.all([
+    planItems.listar(), cuentas.listarActivas(),
+    tarjetas.listarActivas(), categorias.listarActivas(),
+  ]);
+  s.items = i;
+  s.datos = { cuentas: c, tarjetas: t, categorias: k };
+  pintar(s);
+}
+
+function pintar(s) {
+  const { nombres, iconos } = indices(s.datos);
+  s.contenedor.innerHTML = `
+    <div class="pila">
+      <p class="tenue" style="font-size:12.5px">
+        Esto es lo que esperas que pase cada mes. Es lo que el planificador usa
+        para decirte si alcanza.
+      </p>
+      ${GRUPOS.map((g) => grupo(
+        g,
+        s.items.filter((i) => i.clase === g.clase && i.variabilidad === g.variabilidad),
+        nombres, iconos,
+      )).join('')}
+    </div>`;
+  conectarDeslizar(s.contenedor);
+}
+
+function abrir(s, item) {
+  const { planItems } = s.contexto;
+  abrirFormPlanItem(item, s.datos, {
+    alGuardar: async (fila) => {
+      await (item.id ? planItems.actualizar(item.id, fila) : planItems.crear(fila));
+      await recargar(s);
+    },
+    alEliminar: async () => {
+      if (!await borrar(item, planItems)) return false;
+      await recargar(s);
+      return true;
+    },
+  });
+}
+
+async function alTocar(s, o) {
+  if (o.dataset.borrar) {
+    cerrarDeslizada();
+    const item = s.items.find((i) => i.id === o.dataset.borrar);
+    if (await borrar(item, s.contexto.planItems)) await recargar(s);
+    return;
+  }
+  if (o.dataset.nuevo) {
+    const [clase, variabilidad] = o.dataset.nuevo.split(':');
+    abrir(s, { clase, variabilidad, activo: true });
+    return;
+  }
+  abrir(s, s.items.find((i) => i.id === o.dataset.editar));
+}
+
 export async function montarFijosVariables(contenedor, contexto) {
-  const { planItems, cuentas, tarjetas, categorias } = contexto;
-  let datos = { cuentas: [], tarjetas: [], categorias: [] };
-  let items = [];
-
-  async function recargar() {
-    const [i, c, t, k] = await Promise.all([
-      planItems.listar(), cuentas.listarActivas(),
-      tarjetas.listarActivas(), categorias.listarActivas(),
-    ]);
-    items = i;
-    datos = { cuentas: c, tarjetas: t, categorias: k };
-    pintar();
-  }
-
-  function pintar() {
-    const { nombres, iconos } = indices(datos);
-    contenedor.innerHTML = `
-      <div class="pila">
-        <p class="tenue" style="font-size:12.5px">
-          Esto es lo que esperas que pase cada mes. Es lo que el planificador usa
-          para decirte si alcanza.
-        </p>
-        ${GRUPOS.map((g) => grupo(
-          g,
-          items.filter((i) => i.clase === g.clase && i.variabilidad === g.variabilidad),
-          nombres, iconos,
-        )).join('')}
-      </div>`;
-    conectarDeslizar(contenedor);
-  }
-
-  function abrir(item) {
-    abrirFormPlanItem(item, datos, {
-      alGuardar: async (fila) => {
-        await (item.id ? planItems.actualizar(item.id, fila) : planItems.crear(fila));
-        await recargar();
-      },
-      alEliminar: async () => {
-        if (!await borrar(item, planItems)) return false;
-        await recargar();
-        return true;
-      },
-    });
-  }
-
+  const s = { contenedor, contexto, items: [], datos: { cuentas: [], tarjetas: [], categorias: [] } };
   contenedor.addEventListener('click', async (evento) => {
     const o = evento.target.closest('[data-editar], [data-borrar], [data-nuevo]');
     if (!o) return;
-    try {
-      if (o.dataset.borrar) {
-        cerrarDeslizada();
-        const item = items.find((i) => i.id === o.dataset.borrar);
-        if (await borrar(item, planItems)) await recargar();
-        return;
-      }
-      if (o.dataset.nuevo) {
-        const [clase, variabilidad] = o.dataset.nuevo.split(':');
-        return abrir({ clase, variabilidad, activo: true });
-      }
-      abrir(items.find((i) => i.id === o.dataset.editar));
-    } catch (e) { avisoError(e); }
+    try { await alTocar(s, o); } catch (e) { avisoError(e); }
   });
 
   contenedor.innerHTML = '<p class="tenue">Cargando…</p>';
-  await recargar();
+  await recargar(s);
 }

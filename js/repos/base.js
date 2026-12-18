@@ -4,6 +4,16 @@
 
    El cliente se PASA, no se importa: el repo no sabe que existe Supabase. */
 
+/* Se guarda la promesa y no el resultado: dos pantallas que pidan a la vez
+   comparten una sola petición. Si falla, no se queda guardada. Devuelve una
+   copia: quien ordene o recorte la lista no toca lo guardado. */
+async function deMemoria(memoria, clave, pedir) {
+  if (!memoria.has(clave)) {
+    memoria.set(clave, pedir().catch((error) => { memoria.delete(clave); throw error; }));
+  }
+  return [...(await memoria.get(clave))];
+}
+
 /**
  * @param cliente   el objeto de api/client.js (o un doble en pruebas)
  * @param tabla     nombre de la tabla en Postgres
@@ -23,17 +33,8 @@ export function crearRepo(cliente, tabla, { orden = 'created_at.desc', cachear =
 
   async function listar(filtros = {}) {
     const consulta = { order: orden, ...filtros };
-    if (!cachear) return cliente.seleccionar(tabla, consulta);
-
-    const clave = JSON.stringify(consulta);
-    if (!memoria.has(clave)) {
-      /* Se guarda la promesa y no el resultado: dos pantallas que pidan a la
-         vez comparten una sola petición. Si falla, no se queda guardada. */
-      memoria.set(clave, cliente.seleccionar(tabla, consulta)
-        .catch((error) => { memoria.delete(clave); throw error; }));
-    }
-    /* Copia: quien ordene o recorte la lista no toca lo guardado. */
-    return [...(await memoria.get(clave))];
+    const pedir = () => cliente.seleccionar(tabla, consulta);
+    return cachear ? deMemoria(memoria, JSON.stringify(consulta), pedir) : pedir();
   }
 
   async function obtener(id) {

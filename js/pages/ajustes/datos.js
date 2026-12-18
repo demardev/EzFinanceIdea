@@ -58,70 +58,67 @@ function bajarArchivo(texto, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function montarDatos(contenedor, contexto) {
-  const { cliente } = contexto;
-  contenedor.innerHTML = plantilla();
+function confirmarImportacion(respaldo) {
+  return confirmar({
+    titulo: '¿Importar este respaldo?',
+    mensaje: `Trae ${plural(contarFilas(respaldo), 'fila', 'filas')} `
+           + `del ${respaldo.exportado?.slice(0, 10)}. `
+           + 'Lo que ya exista con el mismo id se sobreescribe.',
+    textoOk: 'Importar',
+    peligro: false,
+  });
+}
+
+/** El error se ve bajo el formulario y también como aviso. */
+function mostrarError(contenedor, e) {
   const error = contenedor.querySelector('#error-datos');
+  error.hidden = false;
+  error.textContent = e.message;
+  avisoError(e);
+}
 
-  const fallar = (e) => {
-    error.hidden = false;
-    error.textContent = e.message;
-    avisoError(e);
-  };
+async function conRespaldo(contenedor, contexto, accion) {
+  contenedor.querySelector('#error-datos').hidden = true;
+  try {
+    await accion(JSON.stringify(await exportarTodo(contexto.cliente), null, 2));
+  } catch (e) { mostrarError(contenedor, e); }
+}
 
-  async function conRespaldo(accion) {
-    error.hidden = true;
-    try {
-      accion(JSON.stringify(await exportarTodo(cliente), null, 2));
-    } catch (e) { fallar(e); }
-  }
+async function importar(contenedor, contexto, texto) {
+  contenedor.querySelector('#error-datos').hidden = true;
+  try {
+    const respaldo = revisarRespaldo(texto);
+    if (!await confirmarImportacion(respaldo)) return;
+    const n = await importarTodo(contexto.cliente, respaldo);
+    /* Se escribió por fuera de los repos, así que lo guardado en memoria
+       quedó viejo. */
+    Object.values(contexto).forEach((repo) => repo?.olvidar?.());
+    aviso(`Se importaron ${plural(n, 'fila', 'filas')}.`);
+  } catch (e) { mostrarError(contenedor, e); }
+}
 
-  function confirmarImportacion(respaldo) {
-    return confirmar({
-      titulo: '¿Importar este respaldo?',
-      mensaje: `Trae ${plural(contarFilas(respaldo), 'fila', 'filas')} `
-             + `del ${respaldo.exportado?.slice(0, 10)}. `
-             + 'Lo que ya exista con el mismo id se sobreescribe.',
-      textoOk: 'Importar',
-      peligro: false,
-    });
-  }
+export function montarDatos(contenedor, contexto) {
+  contenedor.innerHTML = plantilla();
+  const boton = (id, alTocar) => contenedor.querySelector(id).addEventListener('click', alTocar);
 
-  async function importar(texto) {
-    error.hidden = true;
-    try {
-      const respaldo = revisarRespaldo(texto);
-      if (!await confirmarImportacion(respaldo)) return;
-      const n = await importarTodo(cliente, respaldo);
-      /* Se escribió por fuera de los repos, así que lo guardado en memoria
-         quedó viejo. */
-      Object.values(contexto).forEach((repo) => repo?.olvidar?.());
-      aviso(`Se importaron ${plural(n, 'fila', 'filas')}.`);
-    } catch (e) { fallar(e); }
-  }
-
-  contenedor.querySelector('#btn-bajar').addEventListener('click', () =>
-    conRespaldo((texto) => {
-      bajarArchivo(texto, `finanzas-${hoyISO()}.json`);
-      aviso('Respaldo descargado.');
-    }));
-
-  contenedor.querySelector('#btn-copiar').addEventListener('click', () =>
-    conRespaldo(async (texto) => {
-      await navigator.clipboard.writeText(texto);
-      aviso('Respaldo copiado.');
-    }));
+  boton('#btn-bajar', () => conRespaldo(contenedor, contexto, (texto) => {
+    bajarArchivo(texto, `finanzas-${hoyISO()}.json`);
+    aviso('Respaldo descargado.');
+  }));
+  boton('#btn-copiar', () => conRespaldo(contenedor, contexto, async (texto) => {
+    await navigator.clipboard.writeText(texto);
+    aviso('Respaldo copiado.');
+  }));
 
   const archivo = contenedor.querySelector('#archivo');
-  contenedor.querySelector('#btn-elegir').addEventListener('click', () => archivo.click());
+  boton('#btn-elegir', () => archivo.click());
   archivo.addEventListener('change', async () => {
     const [f] = archivo.files;
-    if (f) await importar(await f.text());
+    if (f) await importar(contenedor, contexto, await f.text());
     archivo.value = '';
   });
-
-  contenedor.querySelector('#btn-pegado').addEventListener('click', () => {
+  boton('#btn-pegado', () => {
     const texto = contenedor.querySelector('#pegado').value.trim();
-    if (texto) importar(texto);
+    if (texto) importar(contenedor, contexto, texto);
   });
 }

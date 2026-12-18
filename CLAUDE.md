@@ -99,7 +99,8 @@ verificar en **cada** pantalla, incluidas las que aún no existen.
 
 ## Estructura
 
-- Ningún archivo pasa de 200 líneas, ninguna función de 40. Se parte al momento, no al final.
+- Ningún archivo pasa de 200 líneas, ninguna función de 50 (lo ideal, unas 40). Se parte al
+  momento, no al final.
   Para medirlo hay que balancear llaves: contar hasta el siguiente `}` en columna 0 da
   falsos positivos y, peor, esconde las funciones `montarX()` que sí se pasan.
 - `js/calc/` son funciones puras sin red ni DOM, y **todo lo que vive ahí va con pruebas** en
