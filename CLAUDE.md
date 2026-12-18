@@ -97,6 +97,23 @@ verificar en **cada** pantalla, incluidas las que aún no existen.
   `supabase secrets set ANTHROPIC_API_KEY=… --remote=tifmifpphzufarjtckpt`; no hace falta
   volver a desplegar. Avisar al usuario desde octubre de 2027.
 
+## Diseño
+
+- La pauta manda: sección 2 de `PROMPT.md`. Sobriedad estilo **Linear / Vercel / Apple Wallet**:
+  monocromo con exactamente tres acentos (verde entra, rojo sale, ámbar alerta), tipografía del
+  sistema, bordes de 1px, radio 14px, sin sombras ni degradados, sin animaciones decorativas
+  (transiciones de 150ms en estados), iconos SVG estilo Lucide. Los tokens de `css/tokens.css`
+  no se cambian sin pedírmelo.
+- Para mejorar una pantalla se usan las skills del proyecto (`.claude/skills/`, fuera de git):
+  **unslop** para el diagnóstico y el rediseño, **impeccable** para criticar y pulir
+  (`critique`, `audit`, `polish`, `quieter`, `typeset`, `layout`, `clarify`, `distill`).
+  Siempre en modo **pulir / Operate**: es una app de uso diario, no una landing. La ambición se
+  nota en precisión, jerarquía y espacio, no en color, efectos, fuentes ni imágenes nuevas.
+- Lo que esas skills proponen y choca con la pauta (fuentes remotas, una paleta nueva, el
+  "elemento brillante" ilustrado, scripts) se descarta: **la pauta gana**. Van sin sus scripts a
+  propósito (ver `ORIGEN.md` de cada una).
+- Antes de tocar código se muestra el diagnóstico y la dirección, y se espera el visto bueno.
+
 ## Estructura
 
 - Ningún archivo pasa de 200 líneas, ninguna función de 50 (lo ideal, unas 40). Se parte al
