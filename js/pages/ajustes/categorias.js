@@ -109,7 +109,6 @@ function abrirEdicion(categoria, estado, contexto) {
   const { lista } = estado;
   abrirFormCategoria(categoria, {
     madres: lista.filter((c) => !c.padre_id),
-    tieneSubs: Boolean(categoria.id && lista.some((c) => c.padre_id === categoria.id)),
     alGuardar: async (datos) => {
       const { categorias } = contexto;
       await (categoria.id ? categorias.actualizar(categoria.id, datos) : categorias.crear(datos));
