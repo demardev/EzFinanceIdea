@@ -27,6 +27,17 @@ export function opcionesDeCategorias(categorias, tipo) {
   return ordenarConSubs(delTipo).map((c) => [c.id, nombreCompleto(c, categorias)]);
 }
 
+/** [[id, nombre]] de las principales de un tipo; sin tipo, de todos. */
+export function opcionesPrincipales(categorias, tipo) {
+  return categorias.filter((c) => !c.padre_id && (!tipo || c.tipo === tipo)).map((c) => [c.id, c.nombre]);
+}
+
+/** [[id, nombre]] de las subcategorías de una categoría. */
+export function opcionesSubcategorias(id, categorias) {
+  if (!id) return [];
+  return categorias.filter((c) => c.padre_id === id).map((c) => [c.id, c.nombre]);
+}
+
 /** La categoría y sus subs: filtrar por "Comida" trae también "Delivery". */
 export function familiaDe(id, categorias) {
   return new Set([id, ...categorias.filter((c) => c.padre_id === id).map((c) => c.id)]);

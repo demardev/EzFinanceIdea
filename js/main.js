@@ -28,6 +28,7 @@ import { icono } from './iconos/render.js';
 import { estaOculto, alternarOculto } from './ui/privacidad.js';
 import { aviso, avisoError } from './ui/toast.js';
 import { tomarAvisosSoltados } from './push/dispositivo.js';
+import { recargarConVersionNueva } from './ui/version-nueva.js';
 
 const pantallaLogin = document.getElementById('login');
 const app = document.getElementById('app');
@@ -182,5 +183,6 @@ function registrarServiceWorker() {
 }
 
 registrarServiceWorker();
+recargarConVersionNueva();
 conectarCabecera();
 if (haySesion() && hayConfig()) mostrarApp(); else mostrarLogin();

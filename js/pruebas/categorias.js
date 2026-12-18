@@ -3,7 +3,7 @@
 
 import { describir, igual } from './marco.js';
 import { ordenarConSubs, nombreCompleto, opcionesDeCategorias, familiaDe,
-         indiceDeNombres } from '../calc/categorias.js';
+         indiceDeNombres, opcionesPrincipales, opcionesSubcategorias } from '../calc/categorias.js';
 
 const cat = (id, nombre, tipo = 'egreso', padre_id = null) => ({ id, nombre, tipo, padre_id });
 const LISTA = [
@@ -43,6 +43,17 @@ describir('categorías con subcategorías', (caso) => {
   caso('la familia de una madre incluye sus subs; la de una sub, solo ella', () => {
     igual([...familiaDe('c', LISTA)].sort(), ['c', 'd', 'r']);
     igual([...familiaDe('r', LISTA)], ['r']);
+  });
+
+  caso('las principales de un tipo, sin sus subs', () => {
+    igual(opcionesPrincipales(LISTA, 'egreso'), [['c', 'Comida'], ['t', 'Transporte']]);
+    igual(opcionesPrincipales(LISTA, '').map(([id]) => id), ['s', 'c', 't']);
+  });
+
+  caso('las subcategorías de una categoría, con su nombre corto', () => {
+    igual(opcionesSubcategorias('c', LISTA), [['r', 'Restaurantes'], ['d', 'Delivery']]);
+    igual(opcionesSubcategorias('t', LISTA), []);
+    igual(opcionesSubcategorias('', LISTA), []);
   });
 
   caso('el índice de nombres usa el nombre completo', () => {

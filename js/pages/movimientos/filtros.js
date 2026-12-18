@@ -8,11 +8,11 @@ import { mesDe, hoyISO, sumarMeses, nombreDelMes } from '../../calc/fechas.js';
 import { TIPOS, CLAVES_TIPO } from '../../movimientos/tipos.js';
 import { esDelAmbito } from '../../ui/ambito.js';
 import { escapar } from '../../ui/texto.js';
-import { opcionesDeCategorias, familiaDe } from '../../calc/categorias.js';
+import { opcionesPrincipales, opcionesSubcategorias, familiaDe } from '../../calc/categorias.js';
 
 export function filtrosVacios() {
-  return { mes: mesDe(hoyISO()), tipo: '', cuenta: '', categoria: '', cliente: '', texto: '',
-           ambito: '' };
+  return { mes: mesDe(hoyISO()), tipo: '', cuenta: '', categoria: '', subcategoria: '',
+           cliente: '', texto: '', ambito: '' };
 }
 
 /* El ámbito no se cuenta: no está en este sheet sino en las pastillas de la
@@ -33,9 +33,15 @@ function coincideTexto(mov, texto) {
     .some((campo) => String(campo || '').toLowerCase().includes(aguja));
 }
 
+/** Con subcategoría, solo esa; con solo la categoría, ella y todas sus subs. */
+function categoriasBuscadas(f, categorias) {
+  if (f.subcategoria) return new Set([f.subcategoria]);
+  return f.categoria ? familiaDe(f.categoria, categorias) : null;
+}
+
 /** @param categorias para que filtrar por una categoría traiga sus subs */
 export function aplicar(movimientos, f, categorias = []) {
-  const familia = f.categoria ? familiaDe(f.categoria, categorias) : null;
+  const familia = categoriasBuscadas(f, categorias);
   return movimientos.filter((m) =>
     esDelAmbito(m, f.ambito) &&
     (!f.tipo || m.tipo === f.tipo) &&
@@ -58,22 +64,44 @@ function mesesOfrecidos(actual) {
    elegido, solo las de ese tipo. Una categoría pertenece a un solo tipo, así
    que ofrecer las demás sería ofrecer un filtro que nunca da resultados. */
 function opcionesCategoria(categorias, tipo) {
-  return [['', 'Todas'], ...opcionesDeCategorias(categorias, tipo)];
+  return [['', 'Todas'], ...opcionesPrincipales(categorias, tipo)];
 }
 
-/** Repinta el select de categorías cuando cambia el tipo, conservando la
-    selección si sigue siendo válida. */
+function opcionesSub(categorias, categoria) {
+  return [['', 'Todas'], ...opcionesSubcategorias(categoria, categorias)];
+}
+
+/* La subcategoría solo aparece con una categoría elegida que tenga subs. */
+function campoSubcategoria(filtros, categorias) {
+  const opciones = opcionesSub(categorias, filtros.categoria);
+  return `<div data-sub ${opciones.length > 1 ? '' : 'hidden'}>
+    ${campoSelect({ nombre: 'subcategoria', etiqueta: 'Subcategoría', valor: filtros.subcategoria,
+                    opciones })}</div>`;
+}
+
+/** Cambia las opciones de un select, conservando la elegida si sigue valiendo. */
+function repintarSelect(select, opciones) {
+  const elegida = select.value;
+  select.innerHTML = opciones
+    .map(([v, t]) => `<option value="${escapar(v)}">${escapar(t)}</option>`).join('');
+  select.value = opciones.some(([v]) => v === elegida) ? elegida : '';
+}
+
+/** Tipo → categorías de ese tipo → subcategorías de esa categoría. */
 function encadenarTipoYCategoria(hoja, categorias) {
   const selTipo = hoja.querySelector('[name="tipo"]');
   const selCategoria = hoja.querySelector('[name="categoria"]');
-
+  const selSub = hoja.querySelector('[name="subcategoria"]');
+  const alCambiarCategoria = () => {
+    const opciones = opcionesSub(categorias, selCategoria.value);
+    repintarSelect(selSub, opciones);
+    hoja.querySelector('[data-sub]').hidden = opciones.length < 2;
+  };
   selTipo.addEventListener('change', () => {
-    const elegida = selCategoria.value;
-    const opciones = opcionesCategoria(categorias, selTipo.value);
-    selCategoria.innerHTML = opciones
-      .map(([v, t]) => `<option value="${escapar(v)}">${escapar(t)}</option>`).join('');
-    selCategoria.value = opciones.some(([v]) => v === elegida) ? elegida : '';
+    repintarSelect(selCategoria, opcionesCategoria(categorias, selTipo.value));
+    alCambiarCategoria();
   });
+  selCategoria.addEventListener('change', alCambiarCategoria);
 }
 
 /* Solo con el ámbito Negocio: los clientes no existen fuera de él. Van
@@ -100,6 +128,7 @@ function campos(filtros, datos) {
                         opciones: [['', 'Todas'], ...cuentasYTarjetas] })}
         ${campoSelect({ nombre: 'categoria', etiqueta: 'Categoría', valor: filtros.categoria,
                         opciones: opcionesCategoria(datos.categorias, filtros.tipo) })}
+        ${campoSubcategoria(filtros, datos.categorias)}
         ${campoCliente(filtros, datos.clientes)}
         ${campoTexto({ nombre: 'texto', etiqueta: 'Buscar', valor: filtros.texto, requerido: false,
                        ayuda: 'En la descripción, el comercio y la nota.' })}

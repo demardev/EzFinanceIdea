@@ -210,4 +210,5 @@ self.SHELL = [
   'js/ui/tabbar.js',
   'js/ui/texto.js',
   'js/ui/toast.js',
+  'js/ui/version-nueva.js',
 ];
