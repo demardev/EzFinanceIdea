@@ -33,7 +33,7 @@ function marcas(p, antes) {
     return `<span class="barra"><span class="barra-relleno" style="width:${(p.cobradas / p.total) * 100}%"></span></span>`;
   }
   return `<span class="cuota-marcas" aria-hidden="true">${Array.from({ length: p.total }, (_, i) =>
-    `<i class="${i < Math.min(antes, p.cobradas) ? 'antes' : i < p.cobradas ? 'cobrada' : ''}"></i>`).join('')}</span>`;
+    `<i style="--i:${i}" class="${i < Math.min(antes, p.cobradas) ? 'antes' : i < p.cobradas ? 'cobrada' : ''}"></i>`).join('')}</span>`;
 }
 
 function pie(compra, p) {

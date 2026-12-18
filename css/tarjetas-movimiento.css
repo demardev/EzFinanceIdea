@@ -11,14 +11,14 @@
 .tarjetas-pila .plastico:active{ transform:scale(.985); }
 
 /* Avance: lo recorrido crece desde el corte y el punto de hoy lo acompaña. */
-:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-hecho{
+:is(.tarjeta.abierta, .tarjetas-detalle.entrando) .ciclo-hecho{
   transform-origin:left center; overflow:hidden;
   animation:ciclo-avanza 1100ms var(--curva, cubic-bezier(.32,.72,0,1)) 180ms both;
 }
-:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-hoy{
+:is(.tarjeta.abierta, .tarjetas-detalle.entrando) .ciclo-hoy{
   animation:ciclo-hoy-avanza 1100ms cubic-bezier(.32,.72,0,1) 180ms both;
 }
-:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-l{ animation:ciclo-aparece 400ms ease 700ms both; }
+:is(.tarjeta.abierta, .tarjetas-detalle.entrando) .ciclo-l{ animation:ciclo-aparece 400ms ease 700ms both; }
 @keyframes ciclo-avanza{ from{ transform:scaleX(0); } }
 /* El punto sale del corte: se corre hacia atrás su propia distancia (--hoy por el ancho). */
 .ciclo{ container-type:inline-size; }
@@ -49,7 +49,7 @@
   content:''; position:absolute; left:50%; top:50%; width:16px; height:16px;
   margin:-8px 0 0 -8px; border-radius:50%; border:1.5px solid currentColor; opacity:0;
 }
-:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-pago{
+:is(.tarjeta.abierta, .tarjetas-detalle.entrando) .ciclo-pago{
   animation:meta-llega 500ms ease 1100ms both;
 }
 /* El halo es fijo y solo late su opacidad: nada se vuelve a pintar en cada cuadro. */
@@ -70,8 +70,26 @@
   70%, 100%{ transform:scale(1.9); opacity:0; }
 }
 
+/* En claro, el destello es luz sobre la línea gris, no una sombra. */
+@media (prefers-color-scheme: light){
+  .ciclo-hecho::after{ background:linear-gradient(90deg, transparent, rgb(255 255 255 / .95), transparent); }
+}
+
+/* Detalle: la barra del reparto se llena y las marcas de cuotas entran en orden
+   (al llegar a la tarjeta o al cambiar a la pestaña de cuotas). */
+.tarjetas-detalle.entrando .reparto-barra{
+  transform-origin:left center; animation:ciclo-avanza 900ms cubic-bezier(.32,.72,0,1) 150ms both;
+}
+.tarjetas-detalle.entrando .reparto-filas{ animation:ciclo-aparece 400ms ease 500ms both; }
+:is(.tarjetas-detalle.entrando, .tarjetas-detalle.pestana-nueva) .cuota-marcas i{
+  transform-origin:bottom center;
+  animation:marca-entra 320ms cubic-bezier(.32,.72,0,1) calc(min(var(--i), 24) * 22ms + 80ms) both;
+}
+@keyframes marca-entra{ from{ transform:scaleY(0); opacity:0; } }
+
 @media (prefers-reduced-motion: reduce){
   .tarjeta, .tarjeta-info, .tarjetas-pila .plastico{ transition:none; }
   .ciclo-hecho, .ciclo-hoy, .ciclo-l, .ciclo-pago,
-  .ciclo-hecho::after, .ciclo-pago::after, .ciclo-pago::before{ animation:none !important; }
+  .ciclo-hecho::after, .ciclo-pago::after, .ciclo-pago::before,
+  .reparto-barra, .reparto-filas, .cuota-marcas i{ animation:none !important; }
 }

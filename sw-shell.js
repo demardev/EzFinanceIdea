@@ -176,6 +176,7 @@ self.SHELL = [
   'js/pages/tarjetas/arreglos.js',
   'js/pages/tarjetas/acciones.js',
   'js/pages/tarjetas/plastico.js',
+  'js/pages/tarjetas/pila-gestos.js',
   'js/pages/tarjetas/detalle-movimientos.js',
   'js/calc/panorama-tarjetas.js',
   'js/pages/tarjetas/arreglos-vista.js',

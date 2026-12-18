@@ -49,6 +49,7 @@ export function cardTarjeta(t, d, c, abierta = false) {
 export function alternarTarjeta(contenedor, id) {
   contenedor.querySelectorAll('.tarjeta').forEach((s) => {
     const abrir = s.dataset.tarjeta === id && !s.classList.contains('abierta');
+    if (s.dataset.tarjeta !== id && !s.classList.contains('abierta')) return;
     s.classList.toggle('abierta', abrir);
     s.querySelector('[data-elegir]')?.setAttribute('aria-expanded', String(abrir));
     /* Cuando termina de abrirse, que quede a la vista sin saltos. */

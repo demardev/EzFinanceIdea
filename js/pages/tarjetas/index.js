@@ -16,6 +16,7 @@ import { avisoError } from '../../ui/toast.js';
 import { icono } from '../../iconos/render.js';
 import { estadoVacio } from '../../ui/lista.js';
 import { conectarPastillas } from '../../ui/pastillas.js';
+import { conectarDeslizarPila } from './pila-gestos.js';
 
 /* La tarjeta abierta en la pila sobrevive a ir y volver del detalle. */
 let abiertaRecordada;
@@ -61,7 +62,7 @@ function pintarLista(s) {
 function pintar(s) {
   const { datos, pantalla } = s;
   const tarjeta = pantalla.sub ? datos.tarjetas.find((t) => t.id === pantalla.sub) : null;
-  if (!tarjeta) { pantalla.ponerCabecera('Tarjetas'); pintarLista(s); return; }
+  if (!tarjeta) { s.vista = null; pantalla.ponerCabecera('Tarjetas'); pintarLista(s); return; }
   pantalla.ponerCabecera(tarjeta.nombre, '#/tarjetas');
   const { ciclo, deuda, desglose, propios, deudores } =
     calcularTodo(tarjeta, datos.movimientos, datos.compras);
@@ -72,6 +73,17 @@ function pintar(s) {
     porRegistrar: fijosPorCargar(tarjeta, datos.fijos, deudores, ciclo),
     ...indices(datos.categorias),
   });
+  /* Las animaciones de entrada corren al llegar a la tarjeta, no en cada repintado. */
+  if (s.vista !== tarjeta.id) s.contenedor.querySelector('.tarjetas-detalle')?.classList.add('entrando');
+  s.vista = tarjeta.id;
+}
+
+/** Abre una tarjeta de la pila; con alternar, tocar la abierta la pliega. */
+function abrirEnPila(s, id, alternar = false) {
+  if (!alternar && s.abierta === id) return;
+  s.abierta = alternar && s.abierta === id ? null : id;
+  abiertaRecordada = s.abierta;
+  alternarTarjeta(s.contenedor, id);
 }
 
 const SELECTOR = '[data-pagar], [data-cuotas], [data-acciones], [data-detalle],'
@@ -83,12 +95,11 @@ function alTocar(s, o) {
   /* Lo que solo cambia cómo se ve la pantalla: se repinta y ya. */
   if (o.id === 'btn-orden-tarjeta') { alternarOrden(); return pintar(s); }
   if (o.dataset.cuotasDe) { alternarCuotasDe(o.dataset.cuotasDe); return pintar(s); }
-  if (o.dataset.pestana) { elegirPestana(o.dataset.pestana); return pintar(s); }
-  if (o.dataset.elegir) {
-    s.abierta = s.abierta === o.dataset.elegir ? null : o.dataset.elegir;
-    abiertaRecordada = s.abierta;
-    return alternarTarjeta(s.contenedor, o.dataset.elegir);
+  if (o.dataset.pestana) {
+    elegirPestana(o.dataset.pestana); pintar(s);
+    return s.contenedor.querySelector('.tarjetas-detalle')?.classList.add('pestana-nueva');
   }
+  if (o.dataset.elegir) return abrirEnPila(s, o.dataset.elegir, true);
   if (o.dataset.acciones) {
     const tarjeta = tarjetaDe(o.dataset.acciones);
     const conAsistente = s.contexto.funciones?.includes('asistente_tarjetas') ?? false;
@@ -121,6 +132,7 @@ export async function montarTarjetas(contenedor, contexto, pantalla) {
     try { await alTocar(s, o); } catch (e) { avisoError(e); }
   });
   conectarPastillas(contenedor, (valor) => { elegirTramo(valor); pintar(s); });
+  conectarDeslizarPila(contenedor, (id) => abrirEnPila(s, id));
 
   contenedor.innerHTML = '<p class="tenue">Cargando…</p>';
   await s.recargar();
