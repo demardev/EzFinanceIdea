@@ -7,15 +7,17 @@ import { campoTexto, campoMonto, campoSelect, campoInterruptor,
          campoCuentaOTarjeta, separarDestino, unirDestino } from '../../ui/campos.js';
 import { redondear } from '../../calc/dinero.js';
 import { opcionesDeCategorias } from '../../calc/categorias.js';
+import { escapar } from '../../ui/texto.js';
 
 const CLASES = [['ingreso', 'Ingreso'], ['gasto', 'Gasto']];
 const VARIABILIDAD = [['fijo', 'Fijo'], ['variable', 'Variable']];
 const DIAS = Array.from({ length: 31 }, (_, i) => [String(i + 1), `Día ${i + 1}`]);
 
+const tipoDeClase = (clase) => (clase === 'ingreso' ? 'ingreso' : 'egreso');
+
 function campos(item, datos) {
   const clase = item.clase ?? 'gasto';
-  const categorias = opcionesDeCategorias(datos.categorias,
-                                         clase === 'ingreso' ? 'ingreso' : 'egreso');
+  const categorias = opcionesDeCategorias(datos.categorias, tipoDeClase(clase));
   return `
     ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: item.nombre ?? '' })}
     ${campoSelect({ nombre: 'clase', etiqueta: 'Tipo', valor: clase, opciones: CLASES })}
@@ -48,6 +50,20 @@ function campos(item, datos) {
     ${campoInterruptor({ nombre: 'activo', etiqueta: 'Activo',
                          activo: item.activo ?? true,
                          ayuda: 'Si lo pausas, deja de contar en el plan sin borrarlo.' })}`;
+}
+
+/** Al cambiar de Gasto a Ingreso (o al revés) se ofrecen las categorías de
+    ese tipo; la elegida se conserva solo si sigue siendo válida. */
+function conectarClase(form, categorias) {
+  const clase = form.querySelector('[name="clase"]');
+  const select = form.querySelector('[name="categoria_id"]');
+  clase.addEventListener('change', () => {
+    const opciones = [['', 'Sin categoría'], ...opcionesDeCategorias(categorias, tipoDeClase(clase.value))];
+    const elegida = select.value;
+    select.innerHTML = opciones
+      .map(([v, t]) => `<option value="${escapar(v)}">${escapar(t)}</option>`).join('');
+    select.value = opciones.some(([v]) => v === elegida) ? elegida : '';
+  });
 }
 
 /** Muestra solo los campos que corresponden a la variabilidad elegida. */
@@ -98,7 +114,7 @@ export function abrirFormPlanItem(item, datos, { alGuardar, alEliminar }) {
     textoGuardar: item.id ? 'Guardar' : 'Agregar',
     textoBorrar: item.id ? 'Eliminar del plan' : '',
     alEliminar: item.id ? alEliminar : null,
-    alPintar: conectarVariabilidad,
+    alPintar: (hoja, form) => { conectarVariabilidad(hoja, form); conectarClase(form, datos.categorias); },
     alGuardar: (d) => { validar(d); return alGuardar(aFila(d)); },
   });
 }

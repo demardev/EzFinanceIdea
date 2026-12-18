@@ -59,7 +59,7 @@ function pintar(contenedor, estado) {
         ${icono('plus', 18)} Nueva categoría de ${etiqueta.toLowerCase()}
       </button>
       <div class="seccion-barra">
-        <span class="seccion-titulo" style="margin:0">${etiqueta}</span>
+        <span class="seccion-titulo" style="margin:0">${resumen(agrupar(lista)[tipo])}</span>
         <button class="enlace-accion ${modoOrden ? 'activo' : ''}" id="btn-orden" type="button">
           ${modoOrden ? 'Listo' : 'Reordenar'}
         </button>
@@ -74,6 +74,13 @@ function agrupar(lista) {
   const porTipo = { ingreso: [], egreso: [], transferencia: [] };
   ordenarConSubs(lista).forEach((c) => porTipo[c.tipo]?.push(c));
   return porTipo;
+}
+
+/* Cuántas hay del tipo elegido; el tipo ya lo dice la pestaña. */
+function resumen(delTipo) {
+  const subs = delTipo.filter((c) => c.padre_id).length;
+  return [plural(delTipo.length - subs, 'categoría', 'categorías'),
+          subs ? plural(subs, 'subcategoría', 'subcategorías') : ''].filter(Boolean).join(' · ');
 }
 
 function alternar(conjunto, id) {
