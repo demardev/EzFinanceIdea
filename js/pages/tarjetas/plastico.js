@@ -76,7 +76,7 @@ function lineaDelCiclo(d, c) {
   const lado = p.pago > 0.8 ? 'al-final' : p.pago < 0.2 ? 'al-inicio' : '';
   const marca = d.aPagarAhora > 0 ? acentoPorDias(c) : 'cubierto';
   return `
-    <div class="ciclo" role="img" aria-label="Ciclo del ${formatearFecha(c.fechaUltimoCorte)} al
+    <div class="ciclo" style="--hoy:${p.hoy.toFixed(4)}" role="img" aria-label="Ciclo del ${formatearFecha(c.fechaUltimoCorte)} al
       ${formatearFecha(c.fechaProximoCorte)}; se paga el ${formatearFecha(c.fechaLimiteDelCorte)}">
       <span class="ciclo-via"></span><span class="ciclo-hecho" style="width:${pct(p.hoy)}"></span>
       <span class="ciclo-pago ${marca}" style="left:${pct(p.pago)}"></span>

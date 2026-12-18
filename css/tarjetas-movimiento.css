@@ -20,7 +20,9 @@
 }
 :is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-l{ animation:ciclo-aparece 400ms ease 700ms both; }
 @keyframes ciclo-avanza{ from{ transform:scaleX(0); } }
-@keyframes ciclo-hoy-avanza{ from{ left:0; opacity:0; } 12%{ opacity:1; } }
+/* El punto sale del corte: se corre hacia atrás su propia distancia (--hoy por el ancho). */
+.ciclo{ container-type:inline-size; }
+@keyframes ciclo-hoy-avanza{ from{ transform:translateX(calc(var(--hoy) * -100cqw)); opacity:0; } 12%{ opacity:1; } }
 @keyframes ciclo-aparece{ from{ opacity:0; } }
 
 /* Vivo: un destello corto recorre lo que ya pasó del ciclo, cada tanto. */
@@ -48,16 +50,21 @@
   margin:-8px 0 0 -8px; border-radius:50%; border:1.5px solid currentColor; opacity:0;
 }
 :is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-pago{
-  animation:meta-llega 500ms ease 1100ms both, meta-brilla 2400ms ease-in-out 1600ms infinite;
+  animation:meta-llega 500ms ease 1100ms both;
+}
+/* El halo es fijo y solo late su opacidad: nada se vuelve a pintar en cada cuadro. */
+.ciclo-pago::before{
+  content:''; position:absolute; left:50%; top:50%; width:10px; height:22px; margin:-11px 0 0 -5px;
+  border-radius:5px; background:currentColor; filter:blur(5px); opacity:0;
+}
+:is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-pago::before{
+  animation:meta-brilla 2400ms ease-in-out 1600ms infinite;
 }
 :is(.tarjeta.abierta, .tarjetas-detalle) .ciclo-pago::after{
   animation:meta-onda 2400ms ease-out 1600ms infinite;
 }
 @keyframes meta-llega{ 0%{ transform:scaleY(.3); } 60%{ transform:scaleY(1.25); } }
-@keyframes meta-brilla{
-  0%, 100%{ box-shadow:0 0 0 0 transparent; }
-  50%{ box-shadow:0 0 10px 2px currentColor; }
-}
+@keyframes meta-brilla{ 0%, 100%{ opacity:0; } 50%{ opacity:.7; } }
 @keyframes meta-onda{
   0%{ transform:scale(.4); opacity:.8; }
   70%, 100%{ transform:scale(1.9); opacity:0; }
@@ -66,5 +73,5 @@
 @media (prefers-reduced-motion: reduce){
   .tarjeta, .tarjeta-info, .tarjetas-pila .plastico{ transition:none; }
   .ciclo-hecho, .ciclo-hoy, .ciclo-l, .ciclo-pago,
-  .ciclo-hecho::after, .ciclo-pago::after{ animation:none !important; }
+  .ciclo-hecho::after, .ciclo-pago::after, .ciclo-pago::before{ animation:none !important; }
 }
