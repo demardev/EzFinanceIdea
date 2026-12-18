@@ -34,7 +34,7 @@ function categoriasDeComercios(cliente) {
   /** { claveDeComercio: categoria_id }. Sin la tabla (falta el SQL), nada. */
   async function aprendidas() {
     try {
-      const filas = await cliente.seleccionar('comercio_categorias');
+      const filas = await cliente.seleccionar('comercio_categorias', { order: 'comercio.asc' });
       return Object.fromEntries(filas.map((f) => [f.comercio, f.categoria_id]));
     } catch (error) {
       if (error?.estado === 404) return {};

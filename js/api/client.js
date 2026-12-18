@@ -7,6 +7,7 @@
 
 import { urlBase, ANON_KEY } from '../config.js';
 import { traducirError, errorApi } from './errores.js';
+import { leerPorPaginas } from './paginas.js';
 
 const REST = `${urlBase()}/rest/v1`;
 const AUTH = `${urlBase()}/auth/v1`;
@@ -80,9 +81,12 @@ export function crearClienteDatos(obtenerToken) {
   }
 
   return {
-    /** filtros al estilo PostgREST: { select:'*', archivada:'eq.false', order:'orden.asc' } */
+    /** filtros al estilo PostgREST: { select:'*', archivada:'eq.false', order:'orden.asc' }
+        Sin `limit` propio trae TODO, por páginas (ver api/paginas.js); para
+        que ninguna fila se salte o se repita, pásale un `order` estable. */
     seleccionar(tabla, filtros = {}) {
-      return llamar(`/${tabla}${consulta({ select: '*', ...filtros })}`, 'GET');
+      const pedir = (extra) => llamar(`/${tabla}${consulta({ select: '*', ...filtros, ...extra })}`, 'GET');
+      return filtros.limit ? pedir({}) : leerPorPaginas(pedir);
     },
     /* `fusionar` hace upsert por llave primaria: reimportar un respaldo no
        duplica nada. */

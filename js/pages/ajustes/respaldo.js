@@ -15,7 +15,7 @@ function limpiar(fila) {
 
 export async function exportarTodo(cliente) {
   const listas = await Promise.all(
-    TABLAS.map((t) => cliente.seleccionar(t, { order: 'created_at.asc' })));
+    TABLAS.map((t) => cliente.seleccionar(t, { order: 'created_at.asc,id.asc' })));
 
   const tablas = {};
   TABLAS.forEach((t, i) => { tablas[t] = listas[i].map(limpiar); });

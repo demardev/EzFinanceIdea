@@ -28,6 +28,7 @@ self.SHELL = [
   'js/api/client.js',
   'js/api/dispositivo.js',
   'js/api/errores.js',
+  'js/api/paginas.js',
   'js/api/jwt.js',
   'js/api/sesion.js',
   'js/calc/arqueo.js',

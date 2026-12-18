@@ -8,23 +8,12 @@
 import { crearRepo } from './base.js';
 import { rangoDelMes } from '../calc/fechas.js';
 
-/* El servidor corta cada respuesta en 1000 filas (max-rows de Supabase). Para
-   el historial completo se piden páginas hasta que una llegue incompleta. */
-const PAGINA = 1000;
-
-async function todasLasPaginas(pedir) {
-  const filas = [];
-  for (let desde = 0; ; desde += PAGINA) {
-    const pagina = await pedir({ limit: String(PAGINA), offset: String(desde) });
-    filas.push(...pagina);
-    if (pagina.length < PAGINA) return filas;
-  }
-}
-
 export function repoMovimientos(cliente) {
   /* Desempate por created_at: `fecha` no lleva hora, así que sin esto dos
-   movimientos del mismo día llegarían en orden arbitrario. */
-  const base = crearRepo(cliente, 'movimientos', { orden: 'fecha.desc,created_at.desc' });
+   movimientos del mismo día llegarían en orden arbitrario. Y por id: lo que
+   se inserta de un viaje (las cuotas) comparte created_at, y al leer por
+   páginas un empate en el borde haría saltar o repetir una fila. */
+  const base = crearRepo(cliente, 'movimientos', { orden: 'fecha.desc,created_at.desc,id.desc' });
 
   /** @param mes 'YYYY-MM' */
   function listarDelMes(mes, extra = {}) {
@@ -34,7 +23,7 @@ export function repoMovimientos(cliente) {
 
   /** Todo lo que ya ocurrió, sin importar el mes. */
   function listarHasta(hoy) {
-    return todasLasPaginas((pagina) => base.listar({ fecha: `lte.${hoy}`, ...pagina }));
+    return base.listar({ fecha: `lte.${hoy}` });
   }
 
   /** Un rango corto de días, ambos incluidos. */
@@ -100,7 +89,7 @@ export function repoMovimientos(cliente) {
   }
 
   async function contar(filtros) {
-    const filas = await cliente.seleccionar('movimientos', { ...filtros, select: 'id' });
+    const filas = await cliente.seleccionar('movimientos', { ...filtros, select: 'id', order: 'id.asc' });
     return filas.length;
   }
 
