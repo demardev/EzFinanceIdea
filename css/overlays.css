@@ -98,3 +98,21 @@
   border:none; background:none; color:inherit; font:inherit; cursor:pointer; padding:0;
 }
 .vinculo-quitar{ width:24px; height:24px; justify-content:center; color:var(--fg-2); flex:none; }
+
+/* ----------------------------------------------------------- filtros ----- */
+.form-filtros{ display:flex; flex-direction:column; gap:14px; }
+.filtros-fila{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.filtros-tipo{ grid-template-columns:repeat(4,1fr); margin-bottom:14px; }
+.filtro-titulo{ display:block; margin-bottom:8px; font-size:13px; font-weight:550; color:var(--fg-2); }
+.chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.chip{
+  min-height:32px; padding:0 12px;
+  border:1px solid var(--line); border-radius:999px; background:var(--bg-2);
+  color:var(--fg-2); font-size:13px; font-weight:550; cursor:pointer;
+  transition:background var(--transicion), color var(--transicion);
+}
+.chip.activa{ background:var(--fg); color:var(--bg); border-color:var(--fg); }
+.filtro-sub{ margin-top:12px; padding:12px; border-radius:var(--r); background:var(--bg-2); }
+.filtro-sub .chip{ background:var(--bg-3); min-height:30px; font-size:12.5px; }
+.filtro-sub .chip.activa{ background:var(--fg); }
+.filtros-acciones{ display:grid; grid-template-columns:1fr 2fr; gap:8px; margin-top:4px; }

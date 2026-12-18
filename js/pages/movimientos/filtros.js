@@ -3,11 +3,10 @@
    decenas, y así la búsqueda responde mientras se escribe). */
 
 import { abrirSheet } from '../../ui/sheet.js';
-import { campoTexto, campoSelect, datosDe } from '../../ui/campos.js';
-import { mesDe, hoyISO, sumarMeses, nombreDelMes } from '../../calc/fechas.js';
-import { TIPOS, CLAVES_TIPO } from '../../movimientos/tipos.js';
+import { datosDe } from '../../ui/campos.js';
+import { mesDe, hoyISO } from '../../calc/fechas.js';
 import { esDelAmbito } from '../../ui/ambito.js';
-import { escapar } from '../../ui/texto.js';
+import { camposFiltros, elegibles } from './filtros-vista.js';
 import { opcionesPrincipales, opcionesSubcategorias, familiaDe } from '../../calc/categorias.js';
 
 export function filtrosVacios() {
@@ -51,106 +50,36 @@ export function aplicar(movimientos, f, categorias = []) {
     coincideTexto(m, f.texto));
 }
 
-/** Doce meses hacia atrás desde el actual, más el que esté seleccionado. */
-function mesesOfrecidos(actual) {
-  const hoy = mesDe(hoyISO());
-  const lista = [];
-  for (let i = 0; i < 12; i++) lista.push(mesDe(sumarMeses(`${hoy}-01`, -i)));
-  if (!lista.includes(actual)) lista.unshift(actual);
-  return lista.map((m) => [m, nombreDelMes(m)]);
-}
-
-/* Si el tipo está en "Todos" se ofrecen todas las categorías; si hay un tipo
-   elegido, solo las de ese tipo. Una categoría pertenece a un solo tipo, así
-   que ofrecer las demás sería ofrecer un filtro que nunca da resultados. */
-function opcionesCategoria(categorias, tipo) {
-  return [['', 'Todas'], ...opcionesPrincipales(categorias, tipo)];
-}
-
-function opcionesSub(categorias, categoria) {
-  return [['', 'Todas'], ...opcionesSubcategorias(categoria, categorias)];
-}
-
-/* La subcategoría solo aparece con una categoría elegida que tenga subs. */
-function campoSubcategoria(filtros, categorias) {
-  const opciones = opcionesSub(categorias, filtros.categoria);
-  return `<div data-sub ${opciones.length > 1 ? '' : 'hidden'}>
-    ${campoSelect({ nombre: 'subcategoria', etiqueta: 'Subcategoría', valor: filtros.subcategoria,
-                    opciones })}</div>`;
-}
-
-/** Cambia las opciones de un select, conservando la elegida si sigue valiendo. */
-function repintarSelect(select, opciones) {
-  const elegida = select.value;
-  select.innerHTML = opciones
-    .map(([v, t]) => `<option value="${escapar(v)}">${escapar(t)}</option>`).join('');
-  select.value = opciones.some(([v]) => v === elegida) ? elegida : '';
-}
-
-/** Tipo → categorías de ese tipo → subcategorías de esa categoría. */
-function encadenarTipoYCategoria(hoja, categorias) {
-  const selTipo = hoja.querySelector('[name="tipo"]');
-  const selCategoria = hoja.querySelector('[name="categoria"]');
-  const selSub = hoja.querySelector('[name="subcategoria"]');
-  const alCambiarCategoria = () => {
-    const opciones = opcionesSub(categorias, selCategoria.value);
-    repintarSelect(selSub, opciones);
-    hoja.querySelector('[data-sub]').hidden = opciones.length < 2;
-  };
-  selTipo.addEventListener('change', () => {
-    repintarSelect(selCategoria, opcionesCategoria(categorias, selTipo.value));
-    alCambiarCategoria();
-  });
-  selCategoria.addEventListener('change', alCambiarCategoria);
-}
-
-/* Solo con el ámbito Negocio: los clientes no existen fuera de él. Van
-   también los archivados, porque sus movimientos viejos siguen ahí. */
-function campoCliente(filtros, clientes = []) {
-  if (filtros.ambito !== 'negocio' || !clientes.length) return '';
-  const opciones = clientes.map((c) => [c.id, c.archivado ? `${c.nombre} (archivado)` : c.nombre]);
-  return campoSelect({ nombre: 'cliente', etiqueta: 'Cliente', valor: filtros.cliente,
-                       opciones: [['', 'Todos'], ...opciones] });
-}
-
-function campos(filtros, datos) {
-  const cuentasYTarjetas = [
-    ...datos.cuentas.map((c) => [c.id, c.nombre]),
-    ...datos.tarjetas.map((t) => [t.id, `${t.nombre} (tarjeta)`]),
-  ];
-  return `
-      <form id="form-filtros">
-        ${campoSelect({ nombre: 'mes', etiqueta: 'Mes', valor: filtros.mes,
-                        opciones: mesesOfrecidos(filtros.mes) })}
-        ${campoSelect({ nombre: 'tipo', etiqueta: 'Tipo', valor: filtros.tipo,
-                        opciones: [['', 'Todos'], ...CLAVES_TIPO.map((k) => [k, TIPOS[k].etiqueta])] })}
-        ${campoSelect({ nombre: 'cuenta', etiqueta: 'Cuenta o tarjeta', valor: filtros.cuenta,
-                        opciones: [['', 'Todas'], ...cuentasYTarjetas] })}
-        ${campoSelect({ nombre: 'categoria', etiqueta: 'Categoría', valor: filtros.categoria,
-                        opciones: opcionesCategoria(datos.categorias, filtros.tipo) })}
-        ${campoSubcategoria(filtros, datos.categorias)}
-        ${campoCliente(filtros, datos.clientes)}
-        ${campoTexto({ nombre: 'texto', etiqueta: 'Buscar', valor: filtros.texto, requerido: false,
-                       ayuda: 'En la descripción, el comercio y la nota.' })}
-        <div class="pila-sm" style="margin-top:16px">
-          <button class="btn btn-primario btn-bloque" type="submit">Aplicar</button>
-          <button class="btn btn-bloque" type="button" id="btn-limpiar">Limpiar filtros</button>
-        </div>
-      </form>`;
+/** Tocar un tipo o una categoría deja fuera lo que ya no aplica: una
+    categoría de otro tipo, o una subcategoría de otra categoría. */
+function elegir(estado, grupo, valor, categorias) {
+  estado[grupo] = valor;
+  if (grupo === 'tipo' && !opcionesPrincipales(categorias, valor).some(([id]) => id === estado.categoria)) {
+    estado.categoria = '';
+  }
+  if (grupo !== 'subcategoria') {
+    const subs = opcionesSubcategorias(estado.categoria, categorias);
+    if (!subs.some(([id]) => id === estado.subcategoria)) estado.subcategoria = '';
+  }
 }
 
 export function abrirSheetFiltros(filtros, datos, alAplicar) {
-  const { hoja, cerrar } = abrirSheet({
-    titulo: 'Filtros',
-    cuerpo: campos(filtros, datos),
-  });
+  const estado = { tipo: filtros.tipo, categoria: filtros.categoria,
+                   subcategoria: filtros.subcategoria };
+  const { hoja, cerrar } = abrirSheet({ titulo: 'Filtros', cuerpo: camposFiltros(filtros, datos, estado) });
 
-  encadenarTipoYCategoria(hoja, datos.categorias);
+  const zona = hoja.querySelector('[data-elegibles]');
+  zona.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-elegir]');
+    if (!boton) return;
+    elegir(estado, boton.dataset.grupo, boton.dataset.elegir, datos.categorias);
+    zona.innerHTML = elegibles(estado, datos.categorias);
+  });
 
   const form = hoja.querySelector('#form-filtros');
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
-    alAplicar({ ...filtrosVacios(), ambito: filtros.ambito, ...datosDe(form) });
+    alAplicar({ ...filtrosVacios(), ambito: filtros.ambito, ...datosDe(form), ...estado });
     cerrar();
   });
   hoja.querySelector('#btn-limpiar').addEventListener('click', () => {
