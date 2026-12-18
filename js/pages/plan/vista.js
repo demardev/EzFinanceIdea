@@ -46,8 +46,7 @@ function tablero(v, base, { totales, agenda, hasta }) {
       <div class="tablero-cifras">
         <div><span>Entra</span><b class="monto">${textoMonto(totales.entra)}</b></div>
         <div><span>Sale</span><b class="monto">${textoMonto(totales.sale)}</b></div>
-        <div><span>Libre al ${formatearFecha(hasta)}</span>
-          <b class="monto ${v.libreBase < 0 ? 'neg' : 'pos'}">${textoMonto(v.libreBase)}</b></div>
+        ${cifraFinal(v, hasta)}
       </div>
       ${graficaPlan(base.serie, {
         entradas: base.sobres.filter((s) => !s.esHoy).map((s) => s.fecha), salidas })}
@@ -56,19 +55,33 @@ function tablero(v, base, { totales, agenda, hasta }) {
     </section>`;
 }
 
-function alerta(texto) {
-  return `<div class="alerta">${icono('alerta', 16)}<span>${texto}</span></div>`;
+/* Con pagos sin cubrir, lo libre al final engaña: supone que los huecos se
+   taparon. Ahí la cifra que importa es lo que falta. */
+function cifraFinal(v, hasta) {
+  if (v.faltantes.length) {
+    return `<div><span>Te faltan</span><b class="monto neg">${textoMonto(v.faltanteTotal)}</b></div>`;
+  }
+  return `<div><span>Libre al ${formatearFecha(hasta)}</span>
+    <b class="monto ${v.libreBase < 0 ? 'neg' : 'pos'}">${textoMonto(v.libreBase)}</b></div>`;
 }
 
-/* Lo que no se cubre va siempre a la vista, fuera de las pestañas. */
+/* Lo que no se cubre va siempre a la vista, fuera de las pestañas: un solo
+   bloque con una fila por pago, no una caja por cada uno. */
 function faltantes(v) {
-  return v.faltantes.map((f) =>
-    alerta(`<strong>${escapar(f.nombre)}</strong> vence el ${formatearFecha(f.fecha)} y no hay `
-         + `con qué cubrirlo: te faltan ${textoMonto(f.monto)}.`)).join('');
+  if (!v.faltantes.length) return '';
+  return `
+    <section class="no-cubre">
+      <p class="no-cubre-titulo">${icono('alerta', 16)}No se cubren</p>
+      ${v.faltantes.map((f) => `
+        <div class="no-cubre-fila"><span class="crece truncar">${escapar(f.nombre)}
+          <span class="ev-sub">vence el ${formatearFecha(f.fecha)}</span></span>
+          <span class="monto neg">faltan ${textoMonto(f.monto)}</span></div>`).join('')}
+    </section>`;
 }
 
 function rango(v) {
-  if (v.libreBase === v.librePesimista) return '';
+  /* Con pagos sin cubrir, "te quedan" contradice el veredicto. */
+  if (v.libreBase === v.librePesimista || v.faltantes.length) return '';
   return `
     <p class="tablero-nota">Si los gastos variables se van al máximo, te quedan
       ${textoMonto(v.librePesimista)} en vez de ${textoMonto(v.libreBase)}.</p>`;
