@@ -27,6 +27,7 @@ export function resumenDeTarjetas(filas) {
   return {
     deudaTotal: sumar(...filas.map((f) => f.deuda.deudaTotal)),
     proximoPago: primero ? {
+      id: primero.tarjeta.id,
       nombre: primero.tarjeta.nombre,
       monto: primero.deuda.aPagarAhora,
       fecha: primero.ciclo.fechaLimiteDelCorte,

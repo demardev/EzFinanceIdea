@@ -32,16 +32,18 @@ function usoDelLimite(t, d) {
       <span style="width:${Math.min(100, Math.max(0, uso))}%"></span></span>`;
 }
 
-/** La tarjeta dibujada. En la lista es un botón que abre el detalle. */
-export function plastico(t, d, { abre = false } = {}) {
-  const etiqueta = abre ? 'button' : 'div';
+/** La tarjeta dibujada. En la pila de la lista es un botón que la despliega;
+    plegada solo asoma su franja de arriba, con el nombre y la deuda. */
+export function plastico(t, d, { elegible = false, abierta = false } = {}) {
+  const etiqueta = elegible ? 'button' : 'div';
   return `
-    <${etiqueta} class="plastico" ${abre ? `type="button" data-detalle="${t.id}"
-      aria-label="Ver el detalle de ${escapar(t.nombre)}"` : ''}>
+    <${etiqueta} class="plastico" ${elegible ? `type="button" data-elegir="${t.id}"
+      aria-expanded="${abierta}" aria-label="${escapar(t.nombre)}"` : ''}>
       <span class="plastico-arriba">
         <span class="truncar"><span class="plastico-nombre">${escapar(t.nombre)}</span>
           ${t.banco ? `<span class="plastico-banco">${escapar(t.banco)}</span>` : ''}</span>
         <span class="plastico-chip" aria-hidden="true"></span>
+        ${elegible ? `<span class="plastico-mini monto">${textoMonto(d.deudaTotal)}</span>` : ''}
       </span>
       <span>
         <span class="plastico-etq">Deuda total</span>

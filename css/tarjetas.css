@@ -11,8 +11,34 @@
 .tarjetas-pie{ margin-top:6px; }
 .tarjetas-pie strong{ color:var(--fg); font-weight:500; }
 
-.tarjeta{ display:flex; flex-direction:column; gap:16px; padding-top:24px; }
-.tarjeta + .tarjeta{ border-top:1px solid var(--line); margin-top:8px; }
+/* La pila, como la Wallet de iOS: cada plástico plegado deja asomar solo su
+   franja de arriba (--asoma) y el siguiente se monta encima. El alto del
+   plástico sale del ancho de la pila (100cqw / 1.586). */
+.tarjetas-pila{ container-type:inline-size; --asoma:64px; --curva:cubic-bezier(.2,.8,.2,1); margin-top:16px; }
+.tarjeta{ position:relative; transition:margin-top 260ms var(--curva); }
+.tarjeta:not(.abierta) + .tarjeta{ margin-top:calc(var(--asoma) - 100cqw / 1.586); }
+.tarjeta.abierta + .tarjeta{ margin-top:24px; }
+.tarjeta-info{ display:grid; grid-template-rows:0fr; opacity:0;
+  transition:grid-template-rows 260ms var(--curva), opacity 200ms ease; }
+.tarjeta.abierta .tarjeta-info{ grid-template-rows:1fr; opacity:1; }
+.tarjeta-info-dentro{ overflow:hidden; display:flex; flex-direction:column; gap:16px; }
+.tarjeta.abierta .tarjeta-info-dentro{ padding-top:16px; }
+.tarjeta:not(.abierta) .tarjeta-info-dentro{ visibility:hidden; }
+/* Plegado, en la franja manda la deuda; abierto, el chip. */
+.plastico-mini{ display:none; font-size:15px; font-weight:500; }
+.tarjeta:not(.abierta) .plastico-mini{ display:block; }
+.tarjeta:not(.abierta) .plastico-chip{ display:none; }
+/* La última de la pila se ve completa: ahí la deuda ya está en grande. */
+.tarjeta:not(.abierta):last-child .plastico-mini{ display:none; }
+.tarjeta:not(.abierta):last-child .plastico-chip{ display:block; }
+/* Cada plástico se separa del de atrás con un filo claro y una sombra corta. */
+.tarjetas-pila .plastico{ box-shadow:inset 0 1px 0 rgb(255 255 255 / .14), 0 -6px 14px rgb(0 0 0 / .18); }
+@media (prefers-color-scheme: dark){
+  .tarjetas-pila .plastico{ box-shadow:inset 0 0 0 1px #2e2e33, inset 0 1px 0 #44444b, 0 -6px 14px rgb(0 0 0 / .35); }
+}
+@media (prefers-reduced-motion: reduce){
+  .tarjeta, .tarjeta-info{ transition:none; }
+}
 .tarjeta-nueva{
   margin-top:24px; min-height:48px; border-radius:var(--r); border:1px dashed var(--line);
   background:none; color:var(--fg-2); font:inherit; cursor:pointer;

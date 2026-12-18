@@ -1,6 +1,7 @@
-/* La lista de tarjetas: lo que debes en todas, y cada tarjeta como un plástico
-   con lo que pide el corte y la línea del ciclo. Recibe los cálculos ya
-   hechos: aquí no se suma ni se resta nada. */
+/* La lista de tarjetas: lo que debes en todas y una pila de plásticos, como la
+   Wallet de iOS. La abierta muestra lo que pide el corte y la línea del ciclo;
+   las demás solo asoman su franja. Recibe los cálculos ya hechos: aquí no se
+   suma ni se resta nada. */
 
 import { icono } from '../../iconos/render.js';
 import { escapar } from '../../ui/texto.js';
@@ -26,10 +27,11 @@ function cifra(etiqueta, monto) {
   return `<span>${etiqueta}<b class="monto">${textoMonto(monto)}</b></span>`;
 }
 
-export function cardTarjeta(t, d, c) {
+export function cardTarjeta(t, d, c, abierta = false) {
   return `
-    <section class="tarjeta" data-tarjeta="${t.id}">
-      ${plastico(t, d, { abre: true })}
+    <section class="tarjeta ${abierta ? 'abierta' : ''}" data-tarjeta="${t.id}">
+      ${plastico(t, d, { elegible: true, abierta })}
+      <div class="tarjeta-info"><div class="tarjeta-info-dentro">
       ${bloquePago(t, d, c)}
       <div class="tarjeta-cifras">
         ${cifra('Ciclo abierto', d.nuevoCiclo)}
@@ -39,5 +41,15 @@ export function cardTarjeta(t, d, c) {
         <button type="button" data-cuotas="${t.id}">${icono('plus', 16)} Compra a cuotas</button>
         <button type="button" data-detalle="${t.id}">Ver detalle ${icono('derecha', 14)}</button>
       </div>
+      </div></div>
     </section>`;
+}
+
+/** Despliega una tarjeta (o pliega la abierta) sin repintar: así se anima. */
+export function alternarTarjeta(contenedor, id) {
+  contenedor.querySelectorAll('.tarjeta').forEach((s) => {
+    const abrir = s.dataset.tarjeta === id && !s.classList.contains('abierta');
+    s.classList.toggle('abierta', abrir);
+    s.querySelector('[data-elegir]')?.setAttribute('aria-expanded', String(abrir));
+  });
 }

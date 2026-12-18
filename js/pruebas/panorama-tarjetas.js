@@ -26,7 +26,7 @@ describir('panorama de tarjetas: línea del ciclo', (caso) => {
 });
 
 const fila = (nombre, aPagarAhora, deudaTotal, fecha, dias) => ({
-  tarjeta: { nombre }, deuda: { aPagarAhora, deudaTotal },
+  tarjeta: { id: `id-${nombre}`, nombre }, deuda: { aPagarAhora, deudaTotal },
   ciclo: { fechaLimiteDelCorte: fecha, diasParaLimite: dias },
 });
 
@@ -39,6 +39,7 @@ describir('panorama de tarjetas: resumen de la lista', (caso) => {
     ]);
     igual(r.deudaTotal, 882.86);
     igual(r.proximoPago.nombre, 'BAC');
+    igual(r.proximoPago.id, 'id-BAC');   // la lista abre esa tarjeta primero
     igual(r.proximoPago.monto, 13.66);
     igual(r.proximoPago.fecha, '2026-12-28');
   });

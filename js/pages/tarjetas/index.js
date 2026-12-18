@@ -2,7 +2,7 @@
    hace con una tarjeta vive en acciones.js. No calcula dinero (calc/) ni
    pinta (vista.js / detalle.js). */
 
-import { cardTarjeta, resumenTarjetas } from './vista.js';
+import { cardTarjeta, resumenTarjetas, alternarTarjeta } from './vista.js';
 import { pintarDetalle, alternarOrden, elegirTramo, elegirPestana,
          alternarCuotasDe } from './detalle.js';
 import { abrirMenuTarjeta } from './menu.js';
@@ -16,6 +16,9 @@ import { avisoError } from '../../ui/toast.js';
 import { icono } from '../../iconos/render.js';
 import { estadoVacio } from '../../ui/lista.js';
 import { conectarPastillas } from '../../ui/pastillas.js';
+
+/* La tarjeta abierta en la pila sobrevive a ir y volver del detalle. */
+let abiertaRecordada;
 
 function indices(categorias) {
   const nombres = {}; const iconos = {};
@@ -36,11 +39,17 @@ async function cargar(s) {
 function pintarLista(s) {
   const filas = s.datos.tarjetas.filter((t) => !t.archivada).map((tarjeta) => ({
     tarjeta, ...calcularTodo(tarjeta, s.datos.movimientos, s.datos.compras) }));
+  const resumen = resumenDeTarjetas(filas);
+  /* La primera vez se abre la que vence primero; después, la que dejaste. */
+  if (s.abierta === undefined) {
+    s.abierta = abiertaRecordada !== undefined ? abiertaRecordada
+      : resumen.proximoPago?.id ?? filas[0]?.tarjeta.id ?? null;
+  }
   s.contenedor.innerHTML = `
     <div class="tarjetas-lista">
       ${filas.length
-        ? resumenTarjetas(resumenDeTarjetas(filas))
-          + filas.map((f) => cardTarjeta(f.tarjeta, f.deuda, f.ciclo)).join('')
+        ? resumenTarjetas(resumen) + `<div class="tarjetas-pila">${filas.map((f) =>
+            cardTarjeta(f.tarjeta, f.deuda, f.ciclo, f.tarjeta.id === s.abierta)).join('')}</div>`
         : estadoVacio({ iconoNombre: 'card', titulo: 'No tienes tarjetas.',
                         sub: 'Agrega la primera abajo.' })}
       <button class="tarjeta-nueva" id="btn-nueva" type="button">
@@ -66,7 +75,8 @@ function pintar(s) {
 }
 
 const SELECTOR = '[data-pagar], [data-cuotas], [data-acciones], [data-detalle],'
-  + ' [data-compra], [data-cuotas-de], [data-fijo], [data-pestana], #btn-nueva, #btn-orden-tarjeta';
+  + ' [data-compra], [data-cuotas-de], [data-fijo], [data-pestana], [data-elegir],'
+  + ' #btn-nueva, #btn-orden-tarjeta';
 
 function alTocar(s, o) {
   const tarjetaDe = (id) => s.datos.tarjetas.find((t) => t.id === id);
@@ -74,6 +84,11 @@ function alTocar(s, o) {
   if (o.id === 'btn-orden-tarjeta') { alternarOrden(); return pintar(s); }
   if (o.dataset.cuotasDe) { alternarCuotasDe(o.dataset.cuotasDe); return pintar(s); }
   if (o.dataset.pestana) { elegirPestana(o.dataset.pestana); return pintar(s); }
+  if (o.dataset.elegir) {
+    s.abierta = s.abierta === o.dataset.elegir ? null : o.dataset.elegir;
+    abiertaRecordada = s.abierta;
+    return alternarTarjeta(s.contenedor, o.dataset.elegir);
+  }
   if (o.dataset.acciones) {
     const tarjeta = tarjetaDe(o.dataset.acciones);
     const conAsistente = s.contexto.funciones?.includes('asistente_tarjetas') ?? false;
