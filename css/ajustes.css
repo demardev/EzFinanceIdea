@@ -1,0 +1,52 @@
+/* Ajustes: la tarjeta de qué tan completo está el plan, lo que cada fila dice
+   a la derecha, la sesión al pie y Notificaciones como un día con la app. */
+
+/* Títulos de sección con mayúscula solo al inicio, como en Plan y Tarjetas. */
+.ajustes .seccion-titulo{ text-transform:none; letter-spacing:0; font-size:13px; font-weight:500;
+  color:var(--fg-2); }
+
+.listo{ border:1px solid var(--line); border-radius:var(--r); background:var(--bg-2); padding:16px; }
+.listo-cabeza{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.listo-cabeza p{ display:flex; flex-direction:column; gap:2px; }
+.listo-cabeza b{ font-weight:500; font-size:15px; }
+.listo-cabeza span{ font-size:12.5px; color:var(--fg-2); }
+.segmentos{ display:flex; gap:4px; flex:none; }
+.segmentos i{ width:18px; height:4px; border-radius:2px; background:var(--bg-3); }
+.segmentos i.on{ background:var(--fg); }
+.paso{ display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+.paso:first-of-type{ margin-top:10px; }
+.paso-marca{ width:18px; height:18px; border-radius:50%; flex:none; display:grid; place-items:center;
+  border:1.5px solid var(--warn); }
+.paso.hecho .paso-marca{ border-color:var(--fg-3); color:var(--fg-2); }
+.paso-titulo{ display:block; font-size:14px; }
+.paso.hecho .paso-titulo{ color:var(--fg-2); }
+.paso-detalle{ display:block; font-size:12px; color:var(--fg-3); }
+
+.fila-der{ font-size:13px; color:var(--fg-3); margin-right:2px; font-variant-numeric:tabular-nums; }
+
+.sesion{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 4px;
+  font-size:13px; color:var(--fg-3); }
+.btn-texto{ border:none; background:none; color:var(--neg); font-size:14px; padding:8px 0;
+  cursor:pointer; flex:none; }
+.ajustes .pila > .btn-texto{ align-self:center; }
+
+/* Notificaciones: un día con la app. */
+.estado-avisos{ display:flex; align-items:center; gap:10px; font-size:14px; color:var(--fg-2); }
+.estado-avisos .punto{ width:8px; height:8px; border-radius:50%; background:var(--pos); flex:none; }
+.dia-linea{ position:relative; padding-left:22px; }
+.dia-linea::before{ content:''; position:absolute; left:5px; top:8px; bottom:8px; width:1px; background:var(--line); }
+.momento{ position:relative; }
+.momento + .momento{ margin-top:18px; }
+.momento::before{ content:''; position:absolute; left:-21px; top:5px; width:9px; height:9px; border-radius:50%;
+  background:var(--bg); border:1.5px solid var(--fg-3); }
+.momento-hora{ font-size:12.5px; color:var(--fg-2); margin-bottom:6px; }
+.momento-hora b{ color:var(--fg); font-weight:500; }
+.burbuja{ border:1px solid var(--line); border-radius:var(--r); background:var(--bg-2); padding:10px 12px; }
+.burbuja-cabeza{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--fg-3); margin-bottom:3px; }
+.burbuja-titulo{ font-size:13.5px; font-weight:500; }
+.burbuja-texto{ font-size:13px; color:var(--fg-2); line-height:1.4; }
+.momento-nota{ font-size:12px; color:var(--fg-3); margin-top:6px; }
+.nota-avisos{ font-size:12.5px; color:var(--fg-3); }
+
+/* Que el botón + no tape lo último (Cerrar sesión, Desactivar). */
+.ajustes{ padding-bottom:72px; }

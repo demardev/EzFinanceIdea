@@ -24,7 +24,8 @@ function pintar(contenedor, lista, modoOrden) {
   const filas = lista.map((c) => filaEditable({
     id: c.id,
     nombre: c.nombre,
-    sub: c.archivada ? `${ETIQUETA_TIPO[c.tipo]} · archivada` : ETIQUETA_TIPO[c.tipo],
+    /* A la derecha va el saldo con el que empezó, no el de hoy: que se lea así. */
+    sub: `${ETIQUETA_TIPO[c.tipo]} · ${c.archivada ? 'archivada' : 'saldo inicial'}`,
     derecha: textoMonto(c.saldo_inicial),
     iconoNombre: ICONO_POR_TIPO[c.tipo] || 'wallet',
     modoOrden,

@@ -56,7 +56,11 @@
   width:92px; display:grid; place-items:center; gap:2px;
   border:none; background:var(--neg); color:#fff;
   font-size:12.5px; font-weight:600; cursor:pointer;
+  /* Escondido hasta que la fila se mueve: si no, asoma como una rayita roja
+     en el borde. Al cerrar espera a que la fila termine de volver. */
+  visibility:hidden; transition:visibility 0s 200ms;
 }
+.fila-deslizable:has(.arrastrando, .abierta) .borrar-deslizado{ visibility:visible; transition-delay:0s; }
 
 /* ------------------------------------------- por cobrar, por cliente --- */
 .cifras-tres{

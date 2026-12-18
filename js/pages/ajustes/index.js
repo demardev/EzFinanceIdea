@@ -15,22 +15,22 @@ import { montarClientes } from './clientes.js';
 import { montarAtajo } from './atajo.js';
 import { montarNotificaciones } from './notificaciones.js';
 import { suscripcionAlSalir, recordarAvisosSoltados } from '../../push/dispositivo.js';
+import { cargarEstado, tarjetaDelPlan } from './estado.js';
 
 const SECCIONES = {
-  cuentas:    { titulo: 'Cuentas',    icono: 'wallet', sub: 'Crear, editar, reordenar, archivar', montar: montarCuentas },
-  categorias: { titulo: 'Categorías', icono: 'tag',    sub: 'Y subcategorías, por tipo de movimiento', montar: montarCategorias },
-  plan:       { titulo: 'Fijos y variables', icono: 'repeat', sub: 'Lo que alimenta el planificador', montar: montarFijosVariables },
-  applepay:   { titulo: 'Apple Pay y avisos', icono: 'card',
-                sub: 'Compras, SMS y correos del banco que llegan a Por confirmar',
-                montar: montarAtajo },
-  notificaciones: { titulo: 'Notificaciones', icono: 'alerta',
-                    sub: 'Avisos en este dispositivo', montar: montarNotificaciones },
+  cuentas:    { titulo: 'Cuentas',    icono: 'wallet', sub: 'Crear, editar, reordenar', montar: montarCuentas },
+  categorias: { titulo: 'Categorías', icono: 'tag',    sub: 'Por tipo de movimiento', montar: montarCategorias },
+  plan:       { titulo: 'Fijos y variables', icono: 'repeat', sub: 'Lo que alimenta el plan', montar: montarFijosVariables },
+  notificaciones: { titulo: 'Notificaciones', icono: 'campana',
+                    sub: 'Avisos en este teléfono', montar: montarNotificaciones },
+  applepay:   { titulo: 'Apple Pay y avisos del banco', icono: 'card',
+                sub: 'Llegan solos a Por confirmar', montar: montarAtajo },
   datos:      { titulo: 'Datos', icono: 'descarga', sub: 'Exportar e importar respaldo', montar: montarDatos },
   /* `solo` nombra la bandera de `perfiles` sin la cual la sección no aparece. */
   negocio:    { titulo: 'Negocio', icono: 'banknote', sub: 'Cuentas, comisión y clientes',
                 montar: montarMenuNegocio, solo: 'negocio' },
   /* `enlace`: no se monta aquí, es otra página (admin/index.html, con PIN). */
-  admin:      { titulo: 'Administración', icono: 'persona', sub: 'Usuarios, planes y funciones · pide PIN',
+  admin:      { titulo: 'Administración', icono: 'persona', sub: 'Usuarios y planes · pide PIN',
                 enlace: 'admin/', solo: 'admin' },
 };
 
@@ -42,37 +42,51 @@ const NEGOCIO = {
                   sub: 'De quién son los pagos de recibo', montar: montarClientes },
 };
 
-function filaSeccion(clave, seccion, base = '#/ajustes') {
+/* `extra`: lo que la fila dice de su estado (un conteo a la derecha, o un
+   subtítulo que cambia, como si los avisos están activados). */
+function filaSeccion(clave, seccion, base = '#/ajustes', extra = {}) {
   return `
     <a class="lista-fila" href="${seccion.enlace ?? `${base}/${clave}`}">
       <span class="fila-cuerpo">
         <span class="icono-caja">${icono(seccion.icono, 18)}</span>
         <span class="crece truncar">
           <span class="titulo">${escapar(seccion.titulo)}</span><br>
-          <span class="sub">${escapar(seccion.sub)}</span>
+          <span class="sub">${escapar(extra.sub ?? seccion.sub)}</span>
         </span>
       </span>
+      ${extra.derecha === undefined ? '' : `<span class="fila-der">${extra.derecha}</span>`}
       <span class="tenue-2">${icono('derecha', 16)}</span>
     </a>`;
 }
 
-function montarMenu(contenedor, contexto) {
-  const { alSalir } = contexto;
+/* Lo que cada fila del menú dice de sí misma, si se pudo cargar. */
+function extraDe(clave, estado) {
+  if (!estado) return {};
+  if (clave === 'notificaciones') return { sub: estado.avisos };
+  return clave in estado.cuantos ? { derecha: estado.cuantos[clave] } : {};
+}
+
+function pintarMenu(contenedor, contexto, estado) {
   contenedor.innerHTML = `
     <div class="pila">
+      ${estado ? tarjetaDelPlan(estado) : ''}
       <div class="lista">
         ${Object.entries(SECCIONES)
             .filter(([, s]) => !s.solo || contexto.perfil?.[s.solo])
-            .map(([c, s]) => filaSeccion(c, s)).join('')}
+            .map(([c, s]) => filaSeccion(c, s, '#/ajustes', extraDe(c, estado))).join('')}
       </div>
-      <div class="card">
-        <p class="cifra-etiqueta">Sesión iniciada como</p>
+      <section class="sesion">
         <p class="truncar">${escapar(emailSesion())}</p>
-      </div>
-      <button class="btn btn-peligro btn-bloque" id="btn-salir">
-        ${icono('salir', 18)} Cerrar sesión
-      </button>
+        <button class="btn-texto" id="btn-salir" type="button">Cerrar sesión</button>
+      </section>
     </div>`;
+}
+
+async function montarMenu(contenedor, contexto) {
+  const { alSalir } = contexto;
+  /* Si el estado no carga, el menú sale igual, sin la tarjeta ni los conteos. */
+  const estado = await cargarEstado(contexto).catch(() => null);
+  pintarMenu(contenedor, contexto, estado);
 
   contenedor.querySelector('#btn-salir').addEventListener('click', async () => {
     const seguro = await confirmar({
@@ -114,6 +128,7 @@ function montarMenuNegocio(contenedor, contexto, pantalla) {
 }
 
 export function montarAjustes(contenedor, contexto, pantalla) {
+  contenedor.classList.add('ajustes');
   const seccion = SECCIONES[pantalla.sub];
   if (!seccion) return montarMenu(contenedor, contexto);
   if (seccion.enlace) { location.href = seccion.enlace; return; }

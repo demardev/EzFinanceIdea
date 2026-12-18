@@ -18,38 +18,57 @@ const EXPLICACION = {
   'sin-soporte': 'Este navegador no admite notificaciones push.',
 };
 
-/* Lo programan sql/09_avisos_programados.sql y la función `avisar`. El de
-   Por confirmar solo existe para quien configuró el atajo: sin su clave no
-   entra nada a la bandeja, así que no hay nada que avisar. */
+/* Un día con la app: cada aviso en su hora, con un ejemplo de cómo se ve. Lo
+   programan sql/09, 22 y 23 y la función `avisar`. El de Por confirmar solo
+   existe para quien configuró el atajo: sin su clave no entra nada a la
+   bandeja, así que no hay nada que avisar. */
+function momento(hora, nombre, titulo, texto, nota) {
+  return `
+    <div class="momento">
+      <p class="momento-hora"><b>${hora}</b> · ${nombre}</p>
+      <div class="burbuja"><p class="burbuja-cabeza"><span>Finanzas</span><span>ahora</span></p>
+        <p class="burbuja-titulo">${titulo}</p><p class="burbuja-texto">${texto}</p></div>
+      <p class="momento-nota">${nota}</p>
+    </div>`;
+}
+
 function queTeLlega({ negocio, conAtajo }) {
-  const noche = negocio ? 'un resumen de tu día y de lo que te deben del negocio'
-                        : 'un resumen de tu día';
-  const atajo = conAtajo ? ' Y al momento, cuando llega algo a Por confirmar.' : '';
-  return `<p class="tenue" style="font-size:13px">Cada noche a las 8:00 pm, ${noche}.${atajo}</p>`;
+  return `
+    <div class="dia-linea">
+      ${momento('7:00 am', 'Lo de hoy', 'Hoy', 'Entra Salario: de ahí salen Renta, Internet y 2 más.',
+        'Solo los días con algo en tu plan.')}
+      ${momento('1:00 pm', 'Recordatorio', 'Pagos de ayer',
+        '¿Ya pagaste Renta? Regístralo para que tu plan lo descuente.',
+        'Uno al día como mucho, y ninguno si ya registraste algo.')}
+      ${momento('8:00 pm', 'Cierre del día', 'Cierre del día',
+        'Hoy registraste 3 movimientos. ¿Falta alguno?<br>Mañana: pagas Internet con el Salario.',
+        negocio ? 'Todas las noches, con lo que te deben del negocio.' : 'Todas las noches.')}
+      ${conAtajo ? momento('Al llegar', 'Por confirmar', 'Por confirmar', 'Llegó una compra de Apple Pay.',
+        'Cuando el banco o Apple Pay te avisa de algo.') : ''}
+    </div>
+    <p class="nota-avisos">Son ejemplos. Nunca llevan montos: se ven con el teléfono bloqueado.</p>`;
 }
 
-function boton(id, texto, iconoNombre, clase = '') {
-  return `<button class="btn btn-bloque ${clase}" type="button" id="${id}">
-            ${icono(iconoNombre, 18)} ${texto}</button>`;
-}
-
-function botones(activa, puedeProbar) {
-  if (!activa) return boton('btn-activar', 'Activar en este dispositivo', 'plus', 'btn-primario');
-  return `${puedeProbar ? boton('btn-probar', 'Mandarme una de prueba', 'check', 'btn-primario') : ''}
-          ${boton('btn-apagar', 'Desactivar en este dispositivo', 'x', 'btn-peligro')}`;
+/* Arriba, cómo está este teléfono y su botón. Desactivar es secundario: va
+   como texto al final. */
+function estadoDelTelefono(estado, activa, puedeProbar) {
+  const explicacion = EXPLICACION[estado];
+  if (explicacion) return `<div class="card"><p>${explicacion}</p></div>`;
+  if (!activa) {
+    return `<button class="btn btn-bloque btn-primario" type="button" id="btn-activar">
+              ${icono('campana', 18)} Activar en este teléfono</button>`;
+  }
+  return `
+    <div class="estado-avisos"><span class="punto"></span><span class="crece">Activadas en este teléfono</span>
+      ${puedeProbar ? '<button class="btn btn-sm" type="button" id="btn-probar">Probar</button>' : ''}</div>`;
 }
 
 function pintar(contenedor, estado, activa, perfil) {
-  const explicacion = EXPLICACION[estado];
   contenedor.innerHTML = `
     <div class="pila">
-      <div class="card">
-        <p class="cifra-etiqueta">Este dispositivo</p>
-        <p>${explicacion ? explicacion
-             : activa ? 'Los avisos están activados aquí.' : 'Los avisos están apagados aquí.'}</p>
-      </div>
-      ${explicacion ? '' : botones(activa, perfil.puedeProbar)}
+      ${estadoDelTelefono(estado, activa, perfil.puedeProbar)}
       ${queTeLlega(perfil)}
+      ${activa ? '<button class="btn-texto" type="button" id="btn-apagar">Desactivar en este teléfono</button>' : ''}
     </div>`;
 }
 
