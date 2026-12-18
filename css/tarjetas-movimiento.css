@@ -1,7 +1,7 @@
 /* Movimiento de Tarjetas: la pila se abre con la curva de iOS y, al elegir una
    tarjeta (o al entrar al detalle), la línea del ciclo avanza hasta hoy, la
    meta (el día de pago) brilla y lo recorrido tiene un destello que lo recorre.
-   Es la excepción pedida a "sin animaciones decorativas": solo aquí. */
+   Sigue las reglas de animación de CLAUDE.md (sección Diseño). */
 
 .tarjetas-pila{ --curva:cubic-bezier(.32,.72,0,1); }
 .tarjeta{ transition:margin-top 460ms var(--curva); }

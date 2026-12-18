@@ -101,9 +101,17 @@ verificar en **cada** pantalla, incluidas las que aún no existen.
 
 - La pauta manda: sección 2 de `PROMPT.md`. Sobriedad estilo **Linear / Vercel / Apple Wallet**:
   monocromo con exactamente tres acentos (verde entra, rojo sale, ámbar alerta), tipografía del
-  sistema, bordes de 1px, radio 14px, sin sombras ni degradados, sin animaciones decorativas
-  (transiciones de 150ms en estados), iconos SVG estilo Lucide. Los tokens de `css/tokens.css`
-  no se cambian sin pedírmelo.
+  sistema, bordes de 1px, radio 14px, sin sombras ni degradados, iconos SVG estilo Lucide. Los
+  tokens de `css/tokens.css` no se cambian sin pedírmelo.
+- **Animaciones: permitidas** (decidido el 18/dic/2026) mientras no pesen en el rendimiento:
+  - Solo se animan `transform` y `opacity` (el compositor las mueve sin recalcular la página).
+    Nada de animar `width`, `height`, `top`, `left`, márgenes, sombras grandes ni `filter: blur`
+    en bucle. Excepción tolerada: transiciones cortas al abrir o cerrar algo (la pila de tarjetas).
+  - Los bucles infinitos, solo en elementos pequeños y a la vista (la meta del ciclo); nunca en
+    filas de listas largas ni en muchos elementos a la vez.
+  - Una sola curva por pantalla; estados en 150ms, aperturas de 300 a 500ms.
+  - Todo se apaga con `prefers-reduced-motion: reduce`.
+  - Ejemplo de referencia: `css/tarjetas-movimiento.css`.
 - Para mejorar una pantalla se usan las skills del proyecto (`.claude/skills/`, fuera de git):
   **unslop** para el diagnóstico y el rediseño, **impeccable** para criticar y pulir
   (`critique`, `audit`, `polish`, `quieter`, `typeset`, `layout`, `clarify`, `distill`).

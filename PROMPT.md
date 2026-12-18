@@ -59,7 +59,8 @@ Reglas:
 - Tipografía del sistema (`-apple-system, system-ui`). Todos los montos con
   `font-variant-numeric: tabular-nums` para que las columnas de números no bailen.
 - Bordes de 1px, radios de 14px, **sin sombras** (o una sombra apenas perceptible en los bottom
-  sheets). Sin degradados. Sin animaciones decorativas — solo transiciones de 150ms en estados.
+  sheets). Sin degradados. Animaciones permitidas si no afectan el rendimiento (reglas en `CLAUDE.md`,
+  sección Diseño); los estados siguen con transiciones de 150ms.
 - **Iconos: SVG inline estilo Lucide**, trazo 1.5px, `currentColor`. **Nunca emojis, nunca CDN.**
   Van en `js/iconos/svg.js` (el mapa `{nombre: '<path .../>'}`) y `js/iconos/render.js` (el helper).
 - **Mobile-first de verdad:** diseñado a 390px de ancho; si escala a desktop es bonus.
