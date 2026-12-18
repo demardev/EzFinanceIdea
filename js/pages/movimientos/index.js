@@ -82,7 +82,7 @@ export async function montarMovimientos(contenedor, contexto) {
      por venir se ve en el Plan y dentro de su compra. */
   async function recargar() {
     const [todos, futuros] = await Promise.all([
-      movimientos.listarDelMes(filtros.mes),
+      filtros.mes ? movimientos.listarDelMes(filtros.mes) : movimientos.listarHasta(hoyISO()),
       movimientos.listarFuturos(hoyISO()),
     ]);
     delMes = todos.filter((m) => m.fecha <= hoyISO());

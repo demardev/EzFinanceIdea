@@ -124,7 +124,7 @@ function barra({ mes, activos, orden }) {
     <div class="seccion-barra">
       <button class="enlace-accion activo crece truncar" id="btn-mes" type="button"
               style="text-align:left">
-        ${nombreDelMes(mes)} ${icono('abajo', 14)}
+        ${mes ? nombreDelMes(mes) : 'Todos los meses'} ${icono('abajo', 14)}
       </button>
       <button class="icono-btn" id="btn-orden" type="button"
               aria-label="${d.etiqueta}" title="${d.etiqueta}">

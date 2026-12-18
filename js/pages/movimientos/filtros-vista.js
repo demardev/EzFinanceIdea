@@ -8,13 +8,14 @@ import { mesDe, hoyISO, sumarMeses, nombreDelMes } from '../../calc/fechas.js';
 import { TIPOS, CLAVES_TIPO } from '../../movimientos/tipos.js';
 import { opcionesPrincipales, opcionesSubcategorias } from '../../calc/categorias.js';
 
-/** Doce meses hacia atrás desde el actual, más el que esté seleccionado. */
+/** Todos los meses, y doce hacia atrás desde el actual más el que esté
+    seleccionado. El mes vacío ('') es "todos". */
 function mesesOfrecidos(actual) {
   const hoy = mesDe(hoyISO());
   const lista = [];
   for (let i = 0; i < 12; i++) lista.push(mesDe(sumarMeses(`${hoy}-01`, -i)));
-  if (!lista.includes(actual)) lista.unshift(actual);
-  return lista.map((m) => [m, nombreDelMes(m)]);
+  if (actual && !lista.includes(actual)) lista.unshift(actual);
+  return [['', 'Todos los meses'], ...lista.map((m) => [m, nombreDelMes(m)])];
 }
 
 function botones(grupo, opciones, valor, clase) {
