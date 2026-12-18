@@ -7,6 +7,7 @@ import { campoTexto, campoMonto, campoSelect, campoInterruptor, datosDe } from '
 import { textoMonto } from '../../ui/privacidad.js';
 import { formatearFecha } from '../../calc/fechas.js';
 import { previaTraslado } from '../../calc/minicuotas.js';
+import { opcionesDeCategorias } from '../../calc/categorias.js';
 
 const PLAZOS = [3, 6, 9, 12, 18, 24, 36, 48].map((n) => [String(n), `${n} meses`]);
 const titulo = (g) => (g.abierto
@@ -23,7 +24,7 @@ function casillas(grupos) {
 }
 
 function campos(grupos, categorias, fechas) {
-  const deEgreso = categorias.filter((c) => c.tipo === 'egreso');
+  const deEgreso = opcionesDeCategorias(categorias, 'egreso');
   return `
     ${casillas(grupos)}
     ${campoSelect({ nombre: 'num_cuotas', etiqueta: 'Plazo', valor: '6', opciones: PLAZOS })}
@@ -37,7 +38,7 @@ function campos(grupos, categorias, fechas) {
       ${campoTexto({ nombre: 'fecha_comision', etiqueta: 'Día en que se cobra la comisión',
                      valor: fechas.fecha_comision, tipo: 'date', requerido: false })}
       ${campoSelect({ nombre: 'categoria_id', etiqueta: 'Categoría de la comisión', valor: '',
-                      opciones: [['', 'Sin categoría'], ...deEgreso.map((c) => [c.id, c.nombre])] })}
+                      opciones: [['', 'Sin categoría'], ...deEgreso] })}
     </div>
     ${campoTexto({ nombre: 'descripcion', etiqueta: 'Nombre', valor: 'Minicuotas' })}
     <div class="card card-plana" id="vista-previa" style="margin-top:14px"></div>`;

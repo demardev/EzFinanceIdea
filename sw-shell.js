@@ -39,6 +39,7 @@ self.SHELL = [
   'js/calc/avisos/partes.js',
   'js/calc/avisos/plantilla.js',
   'js/calc/bandeja.js',
+  'js/calc/categorias.js',
   'js/calc/ciclo-tarjeta.js',
   'js/calc/conciliacion-pistas.js',
   'js/calc/conciliacion.js',

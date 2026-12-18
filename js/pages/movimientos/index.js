@@ -10,6 +10,7 @@ import { ordenarPorFecha, direccionOpuesta } from '../../movimientos/orden.js';
 import { abrirPagoRecibo } from '../negocio/registrar.js';
 import { totalesDelMes } from '../../calc/saldos.js';
 import { hoyISO } from '../../calc/fechas.js';
+import { indiceDeNombres as nombresDeCategorias } from '../../calc/categorias.js';
 import { ambitoGuardado, guardarAmbito } from '../../ui/ambito.js';
 import { avisoError } from '../../ui/toast.js';
 
@@ -23,8 +24,8 @@ let verProgramados = localStorage.getItem(CLAVE_PROGRAMADOS) === '1';
 /** { id: nombre } de cuentas, tarjetas, categorías y clientes, para pintar las filas. */
 function indiceDeNombres({ cuentas, tarjetas, categorias, clientes }) {
   const mapa = {};
-  [...cuentas, ...tarjetas, ...categorias, ...clientes].forEach((x) => { mapa[x.id] = x.nombre; });
-  return mapa;
+  [...cuentas, ...tarjetas, ...clientes].forEach((x) => { mapa[x.id] = x.nombre; });
+  return { ...mapa, ...nombresDeCategorias(categorias) };
 }
 
 /** { idDeCategoria: icono } — la fila muestra el icono de su categoría. */
@@ -53,7 +54,7 @@ export async function montarMovimientos(contenedor, contexto) {
   }
 
   function pintar() {
-    const filtrados = ordenarPorFecha(aplicar(delMes, filtros), orden);
+    const filtrados = ordenarPorFecha(aplicar(delMes, filtros, datos.categorias), orden);
     const visibles = filtrados.slice(0, pagina * POR_PAGINA);
     pintarMovimientos(contenedor, {
       visibles,
@@ -67,7 +68,7 @@ export async function montarMovimientos(contenedor, contexto) {
       ambito: filtros.ambito,
       /* Los pendientes van del más cercano al más lejano, sin importar el
          orden que tenga la lista del mes: lo que sigue va primero. */
-      programados: ordenarPorFecha(aplicar(programados, filtros), 'asc'),
+      programados: ordenarPorFecha(aplicar(programados, filtros, datos.categorias), 'asc'),
       verProgramados,
       negocio: Boolean(contexto.perfil?.negocio),
       orden,

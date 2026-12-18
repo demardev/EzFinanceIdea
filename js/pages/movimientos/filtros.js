@@ -8,6 +8,7 @@ import { mesDe, hoyISO, sumarMeses, nombreDelMes } from '../../calc/fechas.js';
 import { TIPOS, CLAVES_TIPO } from '../../movimientos/tipos.js';
 import { esDelAmbito } from '../../ui/ambito.js';
 import { escapar } from '../../ui/texto.js';
+import { opcionesDeCategorias, familiaDe } from '../../calc/categorias.js';
 
 export function filtrosVacios() {
   return { mes: mesDe(hoyISO()), tipo: '', cuenta: '', categoria: '', cliente: '', texto: '',
@@ -32,12 +33,14 @@ function coincideTexto(mov, texto) {
     .some((campo) => String(campo || '').toLowerCase().includes(aguja));
 }
 
-export function aplicar(movimientos, f) {
+/** @param categorias para que filtrar por una categoría traiga sus subs */
+export function aplicar(movimientos, f, categorias = []) {
+  const familia = f.categoria ? familiaDe(f.categoria, categorias) : null;
   return movimientos.filter((m) =>
     esDelAmbito(m, f.ambito) &&
     (!f.tipo || m.tipo === f.tipo) &&
     (!f.cuenta || tocaCuenta(m, f.cuenta)) &&
-    (!f.categoria || m.categoria_id === f.categoria) &&
+    (!familia || familia.has(m.categoria_id)) &&
     (!f.cliente || m.cliente_id === f.cliente) &&
     coincideTexto(m, f.texto));
 }
@@ -55,8 +58,7 @@ function mesesOfrecidos(actual) {
    elegido, solo las de ese tipo. Una categoría pertenece a un solo tipo, así
    que ofrecer las demás sería ofrecer un filtro que nunca da resultados. */
 function opcionesCategoria(categorias, tipo) {
-  const lista = tipo ? categorias.filter((c) => c.tipo === tipo) : categorias;
-  return [['', 'Todas'], ...lista.map((c) => [c.id, c.nombre])];
+  return [['', 'Todas'], ...opcionesDeCategorias(categorias, tipo)];
 }
 
 /** Repinta el select de categorías cuando cambia el tipo, conservando la

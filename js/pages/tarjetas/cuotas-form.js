@@ -6,11 +6,12 @@ import { campoTexto, campoMonto, campoSelect, datosDe } from '../../ui/campos.js
 import { textoMonto } from '../../ui/privacidad.js';
 import { generarCuotas } from '../../calc/cuotas.js';
 import { formatearFecha, hoyISO } from '../../calc/fechas.js';
+import { opcionesDeCategorias } from '../../calc/categorias.js';
 
 const PLAZOS = [3, 6, 9, 12, 18, 24, 36, 48].map((n) => [String(n), `${n} meses`]);
 
 function campos(compra, categorias) {
-  const deEgreso = categorias.filter((c) => c.tipo === 'egreso');
+  const deEgreso = opcionesDeCategorias(categorias, 'egreso');
   return `
     ${campoTexto({ nombre: 'descripcion', etiqueta: 'Qué compraste',
                    valor: compra.descripcion ?? '' })}
@@ -26,7 +27,7 @@ function campos(compra, categorias) {
                         + 'Vacía, la calcula la regla de la tarjeta.' })}
     ${campoSelect({ nombre: 'categoria_id', etiqueta: 'Categoría',
                     valor: compra.categoria_id ?? '',
-                    opciones: [['', 'Sin categoría'], ...deEgreso.map((c) => [c.id, c.nombre])] })}
+                    opciones: [['', 'Sin categoría'], ...deEgreso] })}
     ${campoTexto({ nombre: 'comercio', etiqueta: 'Comercio',
                    valor: compra.comercio ?? '', requerido: false })}
     ${campoTexto({ nombre: 'cuotas_pagadas', etiqueta: '¿Cuántas cuotas ya pagaste?',

@@ -86,9 +86,10 @@ export function repoMovimientos(cliente) {
     return filas.length;
   }
 
-  /** Al borrar la categoría estos movimientos se quedan sin ella (set null). */
-  function contarPorCategoria(id) {
-    return contar({ categoria_id: `eq.${id}` });
+  /** Al borrar la categoría estos movimientos se quedan sin ella (set null).
+      @param ids una categoría o varias (la principal y sus subs) */
+  function contarPorCategoria(ids) {
+    return contar({ categoria_id: `in.(${[ids].flat().join(',')})` });
   }
 
   /** Al borrar la cuenta estos movimientos SE BORRAN (on delete cascade). */

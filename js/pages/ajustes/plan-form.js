@@ -6,6 +6,7 @@ import { abrirSheetFormulario } from '../../ui/sheet-formulario.js';
 import { campoTexto, campoMonto, campoSelect, campoInterruptor,
          campoCuentaOTarjeta, separarDestino, unirDestino } from '../../ui/campos.js';
 import { redondear } from '../../calc/dinero.js';
+import { opcionesDeCategorias } from '../../calc/categorias.js';
 
 const CLASES = [['ingreso', 'Ingreso'], ['gasto', 'Gasto']];
 const VARIABILIDAD = [['fijo', 'Fijo'], ['variable', 'Variable']];
@@ -13,8 +14,8 @@ const DIAS = Array.from({ length: 31 }, (_, i) => [String(i + 1), `Día ${i + 1}
 
 function campos(item, datos) {
   const clase = item.clase ?? 'gasto';
-  const categorias = datos.categorias.filter(
-    (c) => c.tipo === (clase === 'ingreso' ? 'ingreso' : 'egreso'));
+  const categorias = opcionesDeCategorias(datos.categorias,
+                                         clase === 'ingreso' ? 'ingreso' : 'egreso');
   return `
     ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: item.nombre ?? '' })}
     ${campoSelect({ nombre: 'clase', etiqueta: 'Tipo', valor: clase, opciones: CLASES })}
@@ -43,7 +44,7 @@ function campos(item, datos) {
     })}
     ${campoSelect({ nombre: 'categoria_id', etiqueta: 'Categoría',
                     valor: item.categoria_id ?? '',
-                    opciones: [['', 'Sin categoría'], ...categorias.map((c) => [c.id, c.nombre])] })}
+                    opciones: [['', 'Sin categoría'], ...categorias] })}
     ${campoInterruptor({ nombre: 'activo', etiqueta: 'Activo',
                          activo: item.activo ?? true,
                          ayuda: 'Si lo pausas, deja de contar en el plan sin borrarlo.' })}`;

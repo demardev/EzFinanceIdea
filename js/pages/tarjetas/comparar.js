@@ -7,6 +7,7 @@ import { emparejarEstado } from '../../calc/emparejar-estado.js';
 import { proponerArreglos, comprobarArreglos } from '../../calc/arreglos-estado.js';
 import { esTarjetaNueva, proponerAlta, comprobarAlta } from '../../calc/alta-desde-estado.js';
 import { itemsParaCategorizar } from '../../calc/categorias-ia.js';
+import { nombreCompleto } from '../../calc/categorias.js';
 import { porConfirmarSinBanco } from '../../calc/arreglos-bandeja.js';
 import { porConfirmarDe } from './por-confirmar.js';
 import { hoyISO, formatearFecha } from '../../calc/fechas.js';
@@ -103,7 +104,7 @@ function conectarSugerir(zona, arreglos, ctx, categorias) {
     boton.disabled = true;
     try {
       const { categorias: sugeridas, quedan } = await ctx.contexto.asistente.sugerirCategorias(items,
-        categorias.map(({ id, nombre, tipo }) => ({ id, nombre, tipo })));
+        categorias.map((c) => ({ id: c.id, nombre: nombreCompleto(c, categorias), tipo: c.tipo })));
       Object.entries(sugeridas).forEach(([id, categoria]) => {
         zona.querySelector(`[name="categoria_${id}"]`).value = categoria;
       });

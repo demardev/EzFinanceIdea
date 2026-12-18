@@ -7,6 +7,7 @@ import { textoMonto } from '../../ui/privacidad.js';
 import { formatearFecha } from '../../calc/fechas.js';
 import { campoInterruptor, campoSelect } from '../../ui/campos.js';
 import { icono } from '../../iconos/render.js';
+import { opcionesDeCategorias } from '../../calc/categorias.js';
 
 const f = (iso) => formatearFecha(iso);
 const PLAZOS = [3, 6, 9, 12, 18, 24, 36, 48];
@@ -51,7 +52,7 @@ function selectorCategoria(a, categorias) {
   const tipo = TIPO_DE_FILA[a.tipo];
   if (!tipo) return '';
   return campoSelect({ nombre: `categoria_${a.id}`, etiqueta: 'Categoría', valor: a.fila.categoria_id ?? '',
-    opciones: [['', 'Sin categoría'], ...categorias.filter((c) => c.tipo === tipo).map((c) => [c.id, c.nombre])] });
+    opciones: [['', 'Sin categoría'], ...opcionesDeCategorias(categorias, tipo)] });
 }
 
 /* Un pago se marca solo si ya tiene cuenta (la de pago de la tarjeta). */

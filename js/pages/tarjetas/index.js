@@ -18,6 +18,7 @@ import { accionesDeRegistro } from './registro.js';
 import { efectoDeSaldoInicial } from '../../calc/desglose-tarjeta.js';
 import { fijosPorCargar } from '../../calc/fijos-tarjeta.js';
 import { hoyISO } from '../../calc/fechas.js';
+import { nombreCompleto } from '../../calc/categorias.js';
 import { confirmar } from '../../ui/confirmar.js';
 import { aviso, avisoError } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
@@ -36,7 +37,7 @@ function simuladorDe(tarjeta, datos) {
 
 function indices(categorias) {
   const nombres = {}; const iconos = {};
-  categorias.forEach((c) => { nombres[c.id] = c.nombre; iconos[c.id] = c.icono; });
+  categorias.forEach((c) => { nombres[c.id] = nombreCompleto(c, categorias); iconos[c.id] = c.icono; });
   return { nombres, iconos };
 }
 

@@ -18,7 +18,7 @@ import { suscripcionAlSalir, recordarAvisosSoltados } from '../../push/dispositi
 
 const SECCIONES = {
   cuentas:    { titulo: 'Cuentas',    icono: 'wallet', sub: 'Crear, editar, reordenar, archivar', montar: montarCuentas },
-  categorias: { titulo: 'Categorías', icono: 'tag',    sub: 'Agrupadas por tipo de movimiento',   montar: montarCategorias },
+  categorias: { titulo: 'Categorías', icono: 'tag',    sub: 'Y subcategorías, por tipo de movimiento', montar: montarCategorias },
   plan:       { titulo: 'Fijos y variables', icono: 'repeat', sub: 'Lo que alimenta el planificador', montar: montarFijosVariables },
   applepay:   { titulo: 'Apple Pay y avisos', icono: 'card',
                 sub: 'Compras, SMS y correos del banco que llegan a Por confirmar',

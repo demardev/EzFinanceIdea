@@ -2,6 +2,7 @@
    es agregar una entrada, sin tocar el formulario. */
 
 import { campoTexto, campoMonto, campoSelect, campoCuentaOTarjeta } from '../ui/campos.js';
+import { opcionesDeCategorias } from '../calc/categorias.js';
 
 function opcionesDe(lista, vacio) {
   return [['', vacio], ...lista.map((x) => [x.id, x.nombre])];
@@ -20,11 +21,11 @@ export const RENDERERS = {
   nota: (campo, valor) =>
     campoTexto({ nombre: campo.nombre, etiqueta: campo.etiqueta, valor: valor ?? '', requerido: false }),
 
-  /* Solo las categorías del tipo elegido: es la regla que pediste. */
+  /* Solo las categorías del tipo elegido: es la regla que pediste. Las subs
+     van debajo de su madre, con el nombre de las dos. */
   categoria: (campo, valor, datos, tipoClave) => campoSelect({
     nombre: campo.nombre, etiqueta: campo.etiqueta, valor: valor ?? '',
-    opciones: opcionesDe(datos.categorias.filter((c) => c.tipo === tipoClave),
-                         'Elige una categoría'),
+    opciones: [['', 'Elige una categoría'], ...opcionesDeCategorias(datos.categorias, tipoClave)],
   }),
 
   cuenta: (campo, valor, datos) => campoSelect({

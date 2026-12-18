@@ -1,21 +1,32 @@
-/* CRUD de categorías, agrupadas por tipo de movimiento.
+/* CRUD de categorías y subcategorías, agrupadas por tipo de movimiento. Cada
+   subcategoría va debajo de su categoría principal.
    Al eliminar una en uso, los movimientos se quedan sin categoría (set null),
-   no se borran: el diálogo dice cuántos quedan afectados. */
+   no se borran: el diálogo dice cuántos quedan afectados. Al eliminar una
+   principal se van también sus subcategorías. */
 
 import { filaEditable, envolverLista, estadoVacio } from '../../ui/lista.js';
 import { confirmar } from '../../ui/confirmar.js';
 import { aviso, avisoError } from '../../ui/toast.js';
 import { plural } from '../../ui/texto.js';
 import { icono } from '../../iconos/render.js';
+import { ordenarConSubs, familiaDe } from '../../calc/categorias.js';
 import { abrirFormCategoria, TIPOS } from './categorias-form.js';
 import { mover } from './orden.js';
 import { conectarDeslizar, cerrarDeslizada } from '../../ui/deslizar.js';
 
-function grupo(titulo, lista, modoOrden) {
-  const filas = lista.map((c) => filaEditable({
+function subtitulo(c, lista) {
+  const subs = lista.filter((x) => x.padre_id === c.id).length;
+  const madre = lista.find((x) => x.id === c.padre_id);
+  return [madre ? `↳ dentro de ${madre.nombre}` : '',
+          subs ? plural(subs, 'subcategoría', 'subcategorías') : '',
+          c.archivada ? 'Archivada' : ''].filter(Boolean).join(' · ');
+}
+
+function grupo(titulo, delTipo, lista, modoOrden) {
+  const filas = delTipo.map((c) => filaEditable({
     id: c.id,
     nombre: c.nombre,
-    sub: c.archivada ? 'Archivada' : '',
+    sub: subtitulo(c, lista),
     iconoNombre: c.icono,
     modoOrden,
     deslizable: true,
@@ -23,13 +34,13 @@ function grupo(titulo, lista, modoOrden) {
   return `
     <div>
       <p class="seccion-titulo">${titulo}</p>
-      ${lista.length ? envolverLista(filas)
+      ${delTipo.length ? envolverLista(filas)
         : `<p class="tenue-2" style="padding:4px 2px">Ninguna todavía.</p>`}
     </div>`;
 }
 
-function pintar(contenedor, porTipo, modoOrden) {
-  const total = Object.values(porTipo).reduce((n, l) => n + l.length, 0);
+function pintar(contenedor, lista, modoOrden) {
+  const porTipo = agrupar(lista);
   contenedor.innerHTML = `
     <div class="pila">
       <div class="seccion-barra">
@@ -38,10 +49,14 @@ function pintar(contenedor, porTipo, modoOrden) {
           ${modoOrden ? 'Listo' : 'Reordenar'}
         </button>
       </div>
-      ${total ? TIPOS.map(([clave, etiqueta]) => grupo(etiqueta, porTipo[clave], modoOrden)).join('')
+      ${lista.length ? TIPOS.map(([clave, etiqueta]) =>
+          grupo(etiqueta, porTipo[clave], lista, modoOrden)).join('')
         : estadoVacio({ titulo: 'No tienes categorías.', sub: 'Crea la primera abajo.' })}
       <button class="btn btn-primario btn-bloque" id="btn-nueva" type="button">
         ${icono('plus', 18)} Nueva categoría
+      </button>
+      <button class="btn btn-bloque" id="btn-nueva-sub" type="button">
+        ${icono('plus', 18)} Nueva subcategoría
       </button>
     </div>`;
   conectarDeslizar(contenedor);
@@ -49,72 +64,91 @@ function pintar(contenedor, porTipo, modoOrden) {
 
 function agrupar(lista) {
   const porTipo = { ingreso: [], egreso: [], transferencia: [] };
-  lista.forEach((c) => porTipo[c.tipo]?.push(c));
+  ordenarConSubs(lista).forEach((c) => porTipo[c.tipo]?.push(c));
   return porTipo;
 }
 
-async function borrar(categoria, { categorias, movimientos }) {
-  const cuantos = await movimientos.contarPorCategoria(categoria.id);
-  const nota = cuantos
-    ? `${plural(cuantos, 'movimiento', 'movimientos')} se quedarán sin categoría. No se borra ninguno.`
-    : 'No hay movimientos usándola.';
+/* Se reordena entre hermanas: principales con principales, subs dentro de su madre. */
+function hermanas(lista, actual) {
+  return lista.filter((c) => c.tipo === actual.tipo && (c.padre_id ?? null) === (actual.padre_id ?? null));
+}
+
+async function borrar(categoria, lista, { categorias, movimientos }) {
+  const familia = [...familiaDe(categoria.id, lista)];
+  const subs = familia.length - 1;
+  const cuantos = await movimientos.contarPorCategoria(familia);
+  const nota = [
+    subs ? `Se eliminan también sus ${plural(subs, 'subcategoría', 'subcategorías')}.` : '',
+    cuantos ? `${plural(cuantos, 'movimiento', 'movimientos')} se quedarán sin categoría. No se borra ninguno.`
+      : 'No hay movimientos usándola.',
+  ].filter(Boolean).join(' ');
   const ok = await confirmar({
     titulo: `¿Eliminar "${categoria.nombre}"?`,
     mensaje: `${nota} Si prefieres conservarla en el historial, edítala y márcala como archivada.`,
   });
   if (!ok) return false;
   await categorias.eliminar(categoria.id);
-  aviso('Categoría eliminada.');
+  aviso(categoria.padre_id ? 'Subcategoría eliminada.' : 'Categoría eliminada.');
   return true;
 }
 
+/* El estado de la pantalla: la lista, el modo y cómo recargar. */
+function abrirEdicion(categoria, estado, contexto) {
+  const { lista } = estado;
+  abrirFormCategoria(categoria, {
+    madres: lista.filter((c) => !c.padre_id),
+    tieneSubs: Boolean(categoria.id && lista.some((c) => c.padre_id === categoria.id)),
+    alGuardar: async (datos) => {
+      const { categorias } = contexto;
+      await (categoria.id ? categorias.actualizar(categoria.id, datos) : categorias.crear(datos));
+      await estado.recargar();
+    },
+    alEliminar: async () => {
+      if (!await borrar(categoria, lista, contexto)) return false;
+      await estado.recargar();
+      return true;
+    },
+  });
+}
+
+async function alTocar(objetivo, estado, contexto) {
+  const { lista } = estado;
+  if (objetivo.dataset.borrar) {
+    cerrarDeslizada();
+    const categoria = lista.find((c) => c.id === objetivo.dataset.borrar);
+    if (await borrar(categoria, lista, contexto)) await estado.recargar();
+    return;
+  }
+  if (objetivo.id === 'btn-orden') { estado.modoOrden = !estado.modoOrden; estado.repintar(); return; }
+  if (objetivo.id === 'btn-nueva') { abrirEdicion({}, estado, contexto); return; }
+  if (objetivo.id === 'btn-nueva-sub') { abrirEdicion({ padre_id: '' }, estado, contexto); return; }
+  if (objetivo.dataset.mover) {
+    const actual = lista.find((c) => c.id === objetivo.dataset.id);
+    await mover(contexto.categorias, hermanas(lista, actual), actual.id, objetivo.dataset.mover);
+    await estado.recargar();
+    return;
+  }
+  abrirEdicion(lista.find((c) => c.id === objetivo.dataset.editar), estado, contexto);
+}
+
 export async function montarCategorias(contenedor, contexto) {
-  const { categorias } = contexto;
-  let lista = [];
-  let modoOrden = false;
-
-  async function recargar() {
-    contenedor.innerHTML = '<p class="tenue">Cargando…</p>';
-    lista = await categorias.listar();       // incluye archivadas: aquí se administran
-    pintar(contenedor, agrupar(lista), modoOrden);
-  }
-
-  function abrirEdicion(categoria) {
-    abrirFormCategoria(categoria, {
-      alGuardar: async (datos) => {
-        await (categoria.id ? categorias.actualizar(categoria.id, datos) : categorias.crear(datos));
-        await recargar();
-      },
-      alEliminar: async () => {
-        if (!await borrar(categoria, contexto)) return false;
-        await recargar();
-        return true;
-      },
-    });
-  }
+  const estado = {
+    lista: [],
+    modoOrden: false,
+    repintar: () => pintar(contenedor, estado.lista, estado.modoOrden),
+    async recargar() {
+      contenedor.innerHTML = '<p class="tenue">Cargando…</p>';
+      estado.lista = await contexto.categorias.listar();   // incluye archivadas: aquí se administran
+      estado.repintar();
+    },
+  };
 
   contenedor.addEventListener('click', async (evento) => {
-    const objetivo = evento.target.closest('[data-editar], [data-borrar], [data-mover], #btn-nueva, #btn-orden');
+    const objetivo = evento.target.closest(
+      '[data-editar], [data-borrar], [data-mover], #btn-nueva, #btn-nueva-sub, #btn-orden');
     if (!objetivo) return;
-    try {
-      if (objetivo.dataset.borrar) {
-        cerrarDeslizada();
-        const categoria = lista.find((c) => c.id === objetivo.dataset.borrar);
-        if (await borrar(categoria, contexto)) await recargar();
-        return;
-      }
-      if (objetivo.id === 'btn-orden') { modoOrden = !modoOrden; pintar(contenedor, agrupar(lista), modoOrden); return; }
-      if (objetivo.id === 'btn-nueva') { abrirEdicion({}); return; }
-      if (objetivo.dataset.mover) {
-        /* Se reordena dentro del grupo, no contra la lista completa. */
-        const actual = lista.find((c) => c.id === objetivo.dataset.id);
-        await mover(categorias, agrupar(lista)[actual.tipo], actual.id, objetivo.dataset.mover);
-        await recargar();
-        return;
-      }
-      abrirEdicion(lista.find((c) => c.id === objetivo.dataset.editar));
-    } catch (e) { avisoError(e); }
+    try { await alTocar(objetivo, estado, contexto); } catch (e) { avisoError(e); }
   });
 
-  await recargar();
+  await estado.recargar();
 }
