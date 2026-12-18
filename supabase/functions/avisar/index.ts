@@ -7,7 +7,8 @@
                             las 7 am. A quien hoy no tiene nada, no le llega.
    - { accion: 'bandeja', user_id, origen }  lo llama el disparador al entrar
                             algo a Por confirmar.
-   Las dos internas exigen la cabecera x-avisos-secreto (ver servidor.js).
+   resumen y manana aceptan { user_id, hoy } para probar con una sola persona.
+   Las internas exigen la cabecera x-avisos-secreto (ver servidor.js).
 
    Secretos (supabase secrets set): VAPID_PUBLICA, VAPID_PRIVADA, VAPID_SUJETO.
    SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY los pone Supabase. */
@@ -68,11 +69,12 @@ async function prueba(token) {
 }
 
 /** A cada usuario con avisos, el mensaje que arme `armar` (null: nada que
-    decir). Un usuario que falla no deja sin aviso a los demás. */
-async function aTodos(armar) {
-  const hoy = hoyEnMexico();
+    decir). Un usuario que falla no deja sin aviso a los demás.
+    Para probar: `user_id` manda solo a esa persona y `hoy` finge otro día. */
+async function aTodos(armar, { user_id: userId, hoy: otroDia } = {}) {
+  const hoy = /^\d{4}-\d{2}-\d{2}$/.test(otroDia ?? '') ? otroDia : hoyEnMexico();
   const porUsuario = new Map();
-  for (const s of await suscripciones()) {
+  for (const s of await suscripciones(userId)) {
     porUsuario.set(s.user_id, [...(porUsuario.get(s.user_id) ?? []), s]);
   }
   const cuenta = { usuarios: porUsuario.size, entregadas: 0, errores: 0 };
@@ -102,7 +104,7 @@ Deno.serve(async (peticion) => {
   }
   const cuerpo = await peticion.json().catch(() => ({}));
 
-  const internas = { resumen: () => aTodos(resumenDe), manana: () => aTodos(mananaDe),
+  const internas = { resumen: () => aTodos(resumenDe, cuerpo), manana: () => aTodos(mananaDe, cuerpo),
                      bandeja: () => bandeja(cuerpo) };
   if (Object.hasOwn(internas, cuerpo.accion)) {
     if (!(await secretoValido(peticion.headers.get('x-avisos-secreto')))) {
