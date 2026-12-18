@@ -66,3 +66,19 @@ export function totalesDelMes(movimientos) {
     .map((m) => m.monto));
   return { entro, salio, neto: redondear(entro - salio) };
 }
+
+/**
+ * Los mismos totales, de lo que Postgres ya filtró y sumó por grupos
+ * (sql/21_historial_filtrado.sql). Cada grupo entra como un movimiento con
+ * su suma, así la regla de qué cuenta sigue siendo la de totalesDelMes().
+ */
+export function totalesDeGrupos(grupos) {
+  const comoMovimientos = grupos.map((g) => ({
+    tipo: g.tipo, monto: Number(g.monto),
+    traslado_id: g.de_traslado ? 'traslado' : null,
+    compra_id: g.de_compra ? 'compra' : null,
+    cuota_num: g.es_cuota ? 1 : 0,
+  }));
+  const cuantos = grupos.reduce((n, g) => n + Number(g.cuantos), 0);
+  return { ...totalesDelMes(comoMovimientos), cuantos };
+}

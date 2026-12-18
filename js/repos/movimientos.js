@@ -24,9 +24,17 @@ export function repoMovimientos(cliente) {
     return base.listar({ fecha: [`gte.${desde}`, `lte.${hasta}`], ...extra });
   }
 
-  /** Todo lo que ya ocurrió, sin importar el mes. */
-  function listarHasta(hoy) {
-    return base.listar({ fecha: `lte.${hoy}` });
+  /** Una página del historial, ya filtrada y ordenada por Postgres (sql/21). */
+  function buscarEnHistorial(hasta, filtros, { orden = 'desc', desde = 0, cuantos = 50 } = {}) {
+    const dir = orden === 'asc' ? 'asc' : 'desc';
+    return cliente.rpc('filtrar_movimientos', { hasta, filtros }, {
+      order: `fecha.${dir},created_at.${dir},id.${dir}`,
+      limit: String(cuantos), offset: String(desde) });
+  }
+
+  /** Los totales de ese mismo filtro, agrupados (ver totalesDeGrupos). */
+  function totalesDelHistorial(hasta, filtros) {
+    return cliente.rpc('totales_filtrados', { hasta, filtros });
   }
 
   /** Un rango corto de días, ambos incluidos. */
@@ -123,7 +131,7 @@ export function repoMovimientos(cliente) {
     return origen + destino;
   }
 
-  return { ...base, listarDelMes, listarHasta, listarEntre, listarFuturos, totalesPorCuenta,
+  return { ...base, listarDelMes, buscarEnHistorial, totalesDelHistorial, listarEntre, listarFuturos, totalesPorCuenta,
            listarDeTarjetas, listarUltimos, ultimos, crearVarios, listarDeCompra, eliminarPorPago,
            eliminarPendientesDeCompra, contarPorCategoria, contarPorCuenta };
 }

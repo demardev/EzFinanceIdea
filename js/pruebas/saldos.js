@@ -2,7 +2,7 @@
 
 import { describir, igual } from './marco.js';
 import { deltaEnCuenta, saldoDeCuenta, saldosPorCuenta,
-         patrimonioLiquido, totalesDelMes } from '../calc/saldos.js';
+         patrimonioLiquido, totalesDelMes, totalesDeGrupos } from '../calc/saldos.js';
 
 const CUENTAS = [
   { id: 'banco',   saldo_inicial: 1000 },
@@ -111,5 +111,24 @@ describir('saldos — lo que todavía no pasa no cuenta', (caso) => {
   caso('saldosPorCuenta hace el mismo corte', () => {
     igual(saldosPorCuenta([banco], [mov('egreso', 30, '2026-09-20')], '2026-09-11'),
           { banco: 100 });
+  });
+});
+
+describir('totales de lo que Postgres ya agrupó', (caso) => {
+  const grupos = [
+    { tipo: 'ingreso', de_traslado: false, de_compra: false, es_cuota: false, monto: '100.10', cuantos: 2 },
+    { tipo: 'egreso', de_traslado: false, de_compra: false, es_cuota: false, monto: '40.05', cuantos: 3 },
+    { tipo: 'egreso', de_traslado: false, de_compra: true, es_cuota: true, monto: '9.95', cuantos: 1 },
+    // Cuota de un traslado a minicuotas: la compra original ya contó en Salió.
+    { tipo: 'egreso', de_traslado: true, de_compra: true, es_cuota: true, monto: '30', cuantos: 4 },
+    { tipo: 'transferencia', de_traslado: false, de_compra: false, es_cuota: false, monto: '500', cuantos: 1 },
+  ];
+
+  caso('da lo mismo que totalesDelMes y cuenta las filas', () => {
+    igual(totalesDeGrupos(grupos), { entro: 100.1, salio: 50, neto: 50.1, cuantos: 11 });
+  });
+
+  caso('sin grupos, todo en cero', () => {
+    igual(totalesDeGrupos([]), { entro: 0, salio: 0, neto: 0, cuantos: 0 });
   });
 });

@@ -114,6 +114,7 @@ self.SHELL = [
   'js/pages/login.js',
   'js/pages/movimientos/filtros.js',
   'js/pages/movimientos/filtros-vista.js',
+  'js/pages/movimientos/historial.js',
   'js/pages/movimientos/index.js',
   'js/pages/movimientos/vista.js',
   'js/pages/negocio/acciones.js',

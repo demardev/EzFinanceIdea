@@ -38,6 +38,14 @@ function categoriasBuscadas(f, categorias) {
   return f.categoria ? familiaDe(f.categoria, categorias) : null;
 }
 
+/** Los mismos filtros, como los recibe filtrar_movimientos() en Postgres
+    (sql/21). El texto va recortado y en minúsculas, como lo compara aplicar(). */
+export function filtrosDelServidor(f, categorias = []) {
+  return { tipo: f.tipo, ambito: f.ambito, cuenta: f.cuenta, cliente: f.cliente,
+           categorias: [...(categoriasBuscadas(f, categorias) ?? [])],
+           texto: f.texto.trim().toLowerCase() };
+}
+
 /** @param categorias para que filtrar por una categoría traiga sus subs */
 export function aplicar(movimientos, f, categorias = []) {
   const familia = categoriasBuscadas(f, categorias);

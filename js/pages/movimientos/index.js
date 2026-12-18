@@ -3,6 +3,7 @@
    dinero (calc/). */
 
 import { pintarMovimientos } from './vista.js';
+import { crearHistorial } from './historial.js';
 import { filtrosVacios, cuantosActivos, aplicar, abrirSheetFiltros } from './filtros.js';
 import { abrirRegistro, eliminarMovimiento } from '../../movimientos/registrar.js';
 import { conectarDeslizar, cerrarDeslizada } from '../../ui/deslizar.js';
@@ -42,6 +43,7 @@ export async function montarMovimientos(contenedor, contexto) {
   let datos = { cuentas: [], tarjetas: [], categorias: [], clientes: [] };
   let delMes = [];
   let programados = [];
+  const historial = crearHistorial(movimientos, POR_PAGINA);
   let pagina = 1;
 
   async function cargarCatalogos() {
@@ -53,14 +55,18 @@ export async function montarMovimientos(contenedor, contexto) {
     datos = { cuentas: c, tarjetas: t, categorias: k, clientes: l };
   }
 
-  function pintar() {
+  /** Un mes se filtra aquí; "Todos los meses" llega filtrado del servidor. */
+  function listaDelMes() {
+    if (!filtros.mes) return historial.lista();
     const filtrados = ordenarPorFecha(aplicar(delMes, filtros, datos.categorias), orden);
     const visibles = filtrados.slice(0, pagina * POR_PAGINA);
+    return { visibles, total: filtrados.length, hayMas: filtrados.length > visibles.length,
+             totales: totalesDelMes(filtrados) };
+  }
+
+  function pintar() {
     pintarMovimientos(contenedor, {
-      visibles,
-      total: filtrados.length,
-      hayMas: filtrados.length > visibles.length,
-      totales: totalesDelMes(filtrados),
+      ...listaDelMes(),
       nombres: indiceDeNombres(datos),
       iconos: indiceDeIconos(datos),
       mes: filtros.mes,
@@ -82,7 +88,8 @@ export async function montarMovimientos(contenedor, contexto) {
      por venir se ve en el Plan y dentro de su compra. */
   async function recargar() {
     const [todos, futuros] = await Promise.all([
-      filtros.mes ? movimientos.listarDelMes(filtros.mes) : movimientos.listarHasta(hoyISO()),
+      filtros.mes ? movimientos.listarDelMes(filtros.mes)
+        : historial.cargar(filtros, datos.categorias, orden).then(() => []),
       movimientos.listarFuturos(hoyISO()),
     ]);
     delMes = todos.filter((m) => m.fecha <= hoyISO());
@@ -93,15 +100,22 @@ export async function montarMovimientos(contenedor, contexto) {
     pintar();
   }
 
-  /** Una fila puede ser del mes o de los pendientes. */
-  const buscar = (id) => delMes.find((m) => m.id === id) ?? programados.find((m) => m.id === id);
+  /** Una fila puede ser del mes, del historial o de los pendientes. */
+  const buscar = (id) => [...delMes, ...historial.filas, ...programados].find((m) => m.id === id);
+
+  /** Con un filtro nuevo: el mes se repinta; el historial se vuelve a pedir. */
+  async function refiltrar() {
+    pagina = 1;
+    if (!filtros.mes) await historial.cargar(filtros, datos.categorias, orden);
+    pintar();
+  }
 
   function abrirFiltros() {
     abrirSheetFiltros(filtros, datos, async (nuevos) => {
       const cambioMes = nuevos.mes !== filtros.mes;
       filtros = nuevos;
       if (cambioMes) await recargar();
-      else { pagina = 1; pintar(); }
+      else await refiltrar();
     });
   }
 
@@ -123,15 +137,19 @@ export async function montarMovimientos(contenedor, contexto) {
         /* El cliente solo filtra dentro de Negocio: fuera, se suelta. */
         if (filtros.ambito !== 'negocio') filtros.cliente = '';
         guardarAmbito(filtros.ambito);
-        pagina = 1;
+        await refiltrar();
+        return;
+      }
+      if (objetivo.id === 'btn-mas') {
+        if (filtros.mes) pagina += 1;
+        else await historial.cargar(filtros, datos.categorias, orden, { mas: true });
         pintar();
         return;
       }
-      if (objetivo.id === 'btn-mas') { pagina += 1; pintar(); return; }
       if (objetivo.id === 'btn-orden') {
         orden = direccionOpuesta(orden);
         localStorage.setItem(CLAVE_ORDEN, orden);
-        pintar();
+        await refiltrar();
         return;
       }
       if (objetivo.dataset.borrar) {

@@ -102,8 +102,9 @@ export function crearClienteDatos(obtenerToken) {
     eliminar(tabla, filtros) {
       return llamar(`/${tabla}${consulta(filtros)}`, 'DELETE', undefined, 'return=minimal');
     },
-    rpc(funcion, args = {}) {
-      return llamar(`/rpc/${funcion}`, 'POST', args);
+    /** `extra`: order/limit/offset, para una función que devuelve filas. */
+    rpc(funcion, args = {}, extra = {}) {
+      return llamar(`/rpc/${funcion}${consulta(extra)}`, 'POST', args);
     },
     /** Una Edge Function de supabase/functions/, con la sesión del usuario. */
     async funcion(nombre, cuerpo = {}) {
