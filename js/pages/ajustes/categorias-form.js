@@ -7,6 +7,7 @@ import { abrirSheetFormulario } from '../../ui/sheet-formulario.js';
 import { campoTexto, campoSelect, campoInterruptor,
          selectorIcono, conectarSelectorIcono } from '../../ui/campos.js';
 import { iconosDeCategoria } from '../../iconos/render.js';
+import { escapar } from '../../ui/texto.js';
 
 export const TIPOS = [
   ['ingreso',       'Ingreso'],
@@ -24,7 +25,23 @@ function campoPadre(categoria, madres, tieneSubs) {
                        opciones: [['', 'Ninguna: es una categoría principal'], ...opciones] });
 }
 
+/* Al crear, el tipo y la categoría ya vienen elegidos (la pestaña o el + de
+   la categoría): se dicen, no se preguntan. Al editar sí se pueden cambiar. */
+function contexto(categoria, madre) {
+  const tipo = ETIQUETA_TIPO[madre?.tipo ?? categoria.tipo].toLowerCase();
+  const texto = madre ? `Dentro de <strong>${escapar(madre.nombre)}</strong> · ${tipo}`
+                      : `Categoría de ${tipo}`;
+  return `<p class="tenue" style="margin:0 0 12px">${texto}</p>`;
+}
+
 function campos(categoria, madres, tieneSubs) {
+  if (!categoria.id) {
+    const madre = madres.find((m) => m.id === categoria.padre_id);
+    return `
+      ${contexto(categoria, madre)}
+      ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: '' })}
+      ${selectorIcono({ nombre: 'icono', valor: categoria.icono ?? 'tag', nombres: iconosDeCategoria() })}`;
+  }
   return `
     ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: categoria.nombre ?? '' })}
     ${campoPadre(categoria, madres, tieneSubs)}
@@ -34,10 +51,10 @@ function campos(categoria, madres, tieneSubs) {
     </div>
     ${selectorIcono({ nombre: 'icono', valor: categoria.icono ?? 'tag',
                       nombres: iconosDeCategoria() })}
-    ${categoria.id ? campoInterruptor({
+    ${campoInterruptor({
       nombre: 'archivada', etiqueta: 'Archivada', activo: Boolean(categoria.archivada),
       ayuda: 'Deja de ofrecerse al registrar, sin tocar los movimientos que ya la usan.',
-    }) : ''}`;
+    })}`;
 }
 
 /* El tipo solo se elige para una principal; una sub hereda el de su madre. */
@@ -52,7 +69,15 @@ function conectarPadre(hoja) {
 
 function titulo(categoria) {
   if (categoria.id) return categoria.padre_id ? 'Editar subcategoría' : 'Editar categoría';
-  return categoria.padre_id !== undefined ? 'Nueva subcategoría' : 'Nueva categoría';
+  return categoria.padre_id ? 'Nueva subcategoría' : 'Nueva categoría';
+}
+
+/** Al crear lo fija quien abrió el formulario; al editar, lo que se eligió. */
+function ubicacion(categoria, datos, madres) {
+  const padreId = categoria.id ? datos.padre_id : categoria.padre_id;
+  const madre = madres.find((m) => m.id === padreId);
+  if (!categoria.id && categoria.padre_id && !madre) throw new Error('No encuentro la categoría principal.');
+  return { padre_id: madre?.id ?? null, tipo: madre?.tipo ?? (categoria.id ? datos.tipo : categoria.tipo) };
 }
 
 /**
@@ -71,14 +96,9 @@ export function abrirFormCategoria(categoria, { madres = [], tieneSubs = false,
     alPintar: (hoja) => { conectarSelectorIcono(hoja); conectarPadre(hoja); },
     alGuardar: (datos) => {
       if (!datos.nombre.trim()) throw new Error('Ponle un nombre.');
-      const madre = madres.find((m) => m.id === datos.padre_id);
-      if (!categoria.id && categoria.padre_id !== undefined && !madre) {
-        throw new Error('Elige dentro de qué categoría va.');
-      }
       return alGuardar({
         nombre: datos.nombre.trim(),
-        padre_id: madre?.id ?? null,
-        tipo: madre?.tipo ?? datos.tipo,
+        ...ubicacion(categoria, datos, madres),
         icono: datos.icono || 'tag',
         ...(categoria.id ? { archivada: Boolean(datos.archivada) } : {}),
       });
