@@ -10,6 +10,23 @@
 .tarjetas-pila .plastico{ transition:transform 160ms ease; }
 .tarjetas-pila .plastico:active{ transform:scale(.985); }
 
+/* La tarjeta que se está viendo lleva un halo: negro en claro, blanco en oscuro.
+   El halo es una capa aparte detrás del plástico y solo cambia su opacidad. */
+.tarjeta::before{
+  content:''; position:absolute; left:0; right:0; top:0; height:calc(100cqw / 1.586);
+  border-radius:16px; pointer-events:none; opacity:0;
+  box-shadow:0 10px 30px rgb(0 0 0 / .30);
+  transition:opacity 460ms var(--curva);
+}
+.tarjeta.abierta::before{ opacity:1; }
+.tarjetas-detalle > .plastico{ box-shadow:0 10px 30px rgb(0 0 0 / .30); }
+@media (prefers-color-scheme: dark){
+  .tarjeta::before{ box-shadow:0 0 32px 3px rgb(255 255 255 / .22); }
+  .tarjetas-detalle > .plastico{
+    box-shadow:inset 0 0 0 1px #2e2e33, inset 0 1px 0 #3a3a40, 0 0 32px 3px rgb(255 255 255 / .22);
+  }
+}
+
 /* Avance: lo recorrido crece desde el corte y el punto de hoy lo acompaña. */
 :is(.tarjeta.abierta, .tarjetas-detalle.entrando) .ciclo-hecho{
   transform-origin:left center; overflow:hidden;
@@ -88,7 +105,7 @@
 @keyframes marca-entra{ from{ transform:scaleY(0); opacity:0; } }
 
 @media (prefers-reduced-motion: reduce){
-  .tarjeta, .tarjeta-info, .tarjetas-pila .plastico{ transition:none; }
+  .tarjeta, .tarjeta-info, .tarjetas-pila .plastico, .tarjeta::before{ transition:none; }
   .ciclo-hecho, .ciclo-hoy, .ciclo-l, .ciclo-pago,
   .ciclo-hecho::after, .ciclo-pago::after, .ciclo-pago::before,
   .reparto-barra, .reparto-filas, .cuota-marcas i{ animation:none !important; }
