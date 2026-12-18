@@ -14,6 +14,10 @@ import { abrirFormCategoria, TIPOS } from './categorias-form.js';
 import { mover } from './orden.js';
 import { conectarDeslizar, cerrarDeslizada } from '../../ui/deslizar.js';
 import { filaPrincipal, filaSub } from './categorias-vista.js';
+import { pastillas, conectarPastillas } from '../../ui/pastillas.js';
+
+/* El tipo que estabas viendo, para volver a él al regresar a la pantalla. */
+let tipoElegido = 'egreso';
 
 function subtitulo(c, lista) {
   const subs = lista.filter((x) => x.padre_id === c.id).length;
@@ -37,32 +41,31 @@ function filas(delTipo, { lista, modoOrden, abiertas }) {
   });
 }
 
-function grupo(titulo, delTipo, estado) {
+function grupo(delTipo, estado) {
   return `
     <div>
-      <p class="seccion-titulo">${titulo}</p>
       ${delTipo.length ? envolverLista(filas(delTipo, estado))
         : `<p class="tenue-2" style="padding:4px 2px">Ninguna todavía.</p>`}
     </div>`;
 }
 
 function pintar(contenedor, estado) {
-  const { lista, modoOrden } = estado;
-  const porTipo = agrupar(lista);
+  const { lista, modoOrden, tipo } = estado;
+  const etiqueta = TIPOS.find(([clave]) => clave === tipo)[1];
   contenedor.innerHTML = `
     <div class="pila">
+      ${pastillas({ opciones: TIPOS, valor: tipo })}
+      <button class="btn btn-primario btn-bloque" id="btn-nueva" type="button">
+        ${icono('plus', 18)} Nueva categoría de ${etiqueta.toLowerCase()}
+      </button>
       <div class="seccion-barra">
-        <span class="seccion-titulo" style="margin:0">Por tipo de movimiento</span>
+        <span class="seccion-titulo" style="margin:0">${etiqueta}</span>
         <button class="enlace-accion ${modoOrden ? 'activo' : ''}" id="btn-orden" type="button">
           ${modoOrden ? 'Listo' : 'Reordenar'}
         </button>
       </div>
-      ${lista.length ? TIPOS.map(([clave, etiqueta]) =>
-          grupo(etiqueta, porTipo[clave], estado)).join('')
-        : estadoVacio({ titulo: 'No tienes categorías.', sub: 'Crea la primera abajo.' })}
-      <button class="btn btn-primario btn-bloque" id="btn-nueva" type="button">
-        ${icono('plus', 18)} Nueva categoría
-      </button>
+      ${lista.length ? grupo(agrupar(lista)[tipo], estado)
+        : estadoVacio({ titulo: 'No tienes categorías.', sub: 'Crea la primera arriba.' })}
     </div>`;
   conectarDeslizar(contenedor);
 }
@@ -130,7 +133,7 @@ async function alTocar(objetivo, estado, contexto) {
     return;
   }
   if (objetivo.id === 'btn-orden') { estado.modoOrden = !estado.modoOrden; estado.repintar(); return; }
-  if (objetivo.id === 'btn-nueva') { abrirEdicion({}, estado, contexto); return; }
+  if (objetivo.id === 'btn-nueva') { abrirEdicion({ tipo: estado.tipo }, estado, contexto); return; }
   if (objetivo.dataset.agregarSub) {
     const madre = lista.find((c) => c.id === objetivo.dataset.agregarSub);
     abrirEdicion({ padre_id: madre.id, icono: madre.icono }, estado, contexto);
@@ -151,6 +154,7 @@ export async function montarCategorias(contenedor, contexto) {
     lista: [],
     modoOrden: false,
     abiertas: new Set(),
+    tipo: tipoElegido,
     repintar: () => pintar(contenedor, estado),
     async recargar() {
       contenedor.innerHTML = '<p class="tenue">Cargando…</p>';
@@ -158,6 +162,12 @@ export async function montarCategorias(contenedor, contexto) {
       estado.repintar();
     },
   };
+
+  conectarPastillas(contenedor, (tipo) => {
+    tipoElegido = tipo;
+    Object.assign(estado, { tipo, modoOrden: false });
+    estado.repintar();
+  });
 
   contenedor.addEventListener('click', async (evento) => {
     const objetivo = evento.target.closest(
