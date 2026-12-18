@@ -10,6 +10,7 @@ import { agendaDelPlan, moverPorFecha, totalesDelPlan } from '../../calc/plan/ag
 import { conectarPastillas } from '../../ui/pastillas.js';
 import { hoyISO, mesDe, rangoDelMes, sumarMeses, sumarDias } from '../../calc/fechas.js';
 import { avisoError } from '../../ui/toast.js';
+import { registrarMovimientoSugerido } from './mover.js';
 
 /* Abierto/cerrado por tabla: agregar un horizonte es agregar una entrada. */
 const HORIZONTES = {
@@ -45,10 +46,16 @@ function pintarConDatos(contenedor, { datos, saldos, horizonte, pestana }) {
 
 /* Se engancha una sola vez: el contenedor es nuevo en cada navegación y los
    listeners delegados sobreviven a los repintados. */
-function conectar(contenedor, estado, repintar) {
+function conectar(contenedor, estado, repintar, contexto) {
+  const recargar = async () => {
+    Object.assign(estado, await cargarDatosDelPlan(contexto, hoyISO()));
+    repintar();
+  };
   contenedor.addEventListener('click', (evento) => {
     const pestana = evento.target.closest('[data-pestana]');
     if (pestana) { estado.pestana = pestana.dataset.pestana; repintar(); return; }
+    const mover = evento.target.closest('[data-registrar-mover]');
+    if (mover) { registrarMovimientoSugerido(mover, contexto, recargar).catch(avisoError); return; }
     const boton = evento.target.closest('[data-sobre]');
     if (!boton) return;
     alternarSobre(boton.dataset.sobre, boton.dataset.abierto === '1');
@@ -82,7 +89,7 @@ export async function montarPlan(contenedor, contexto, ruta = {}) {
   const estado = { horizonte: localStorage.getItem(CLAVE_HORIZONTE) || 'mes', pestana: 'agenda',
                    datos: null, saldos: {} };
   const repintar = () => pintarConDatos(contenedor, estado);
-  conectar(contenedor, estado, repintar);
+  conectar(contenedor, estado, repintar, contexto);
 
   contenedor.innerHTML = '<p class="tenue">Calculando…</p>';
   try {

@@ -135,6 +135,7 @@ self.SHELL = [
   'js/pages/pendiente.js',
   'js/pages/plan/agenda.js',
   'js/pages/plan/index.js',
+  'js/pages/plan/mover.js',
   'js/pages/plan/sobres.js',
   'js/pages/plan/vista.js',
   'js/pages/prestamos/datos.js',

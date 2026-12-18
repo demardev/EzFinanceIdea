@@ -72,8 +72,12 @@ export function pestanaPorMover(mover, nombres) {
       <p class="tenue-2">Para que cada pago salga de su cuenta, pasa este dinero antes de la fecha.</p>
       ${mover.map((m) => `
         <div class="por-mover-fila">
+          <span class="ev-ico">${icono('arrows', 16)}</span>
           <span class="crece">Antes del ${formatearFecha(m.antesDe)}
             <span class="ev-sub">de ${cuenta(nombres, m.desde)} a ${cuenta(nombres, m.hacia)}</span></span>
-          <span class="monto">${textoMonto(m.monto)}</span></div>`).join('')}
+          <span class="por-mover-der"><span class="monto">${textoMonto(m.monto)}</span>
+            <button class="btn btn-sm" type="button" data-registrar-mover data-desde="${m.desde}"
+              data-hacia="${m.hacia}" data-monto="${m.monto}" data-antes-de="${m.antesDe}">Registrar</button></span>
+        </div>`).join('')}
     </div>`;
 }
