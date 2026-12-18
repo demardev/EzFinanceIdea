@@ -12,8 +12,12 @@ const UMBRAL = 40;     // a partir de aquí se queda abierta al soltar
 
 let abierta = null;
 
+/* `movida` destapa el botón (listas.css) solo si la fila de verdad se movió:
+   cambiar lo visible con un simple toque hace que Safari en el iPhone tome
+   ese toque como "pasar encima" y se trague el clic. */
 function mover(fila, x) {
   fila.style.transform = x ? `translateX(${x}px)` : '';
+  fila.classList.toggle('movida', Boolean(x));
 }
 
 export function cerrarDeslizada() {
