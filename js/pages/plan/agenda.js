@@ -37,7 +37,7 @@ function evento(e, nombres) {
 
 function dia(d, nombres) {
   return `
-    <div class="dia">
+    <div class="dia" data-dia="${d.fecha}">
       <p class="dia-cabeza"><span>${mayuscula(nombreDelDia(d.fecha))} ${formatearFecha(d.fecha)}</span>
         <span>quedan <span class="monto ${d.saldo < 0 ? 'neg' : ''}">${textoMonto(d.saldo)}</span></span></p>
       ${d.eventos.map((e) => evento(e, nombres)).join('')}

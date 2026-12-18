@@ -3,6 +3,8 @@
    - { accion: 'prueba' }   la pide desde Ajustes un admin o un usuario con negocio.
                             Lee con SU token: las políticas lo limitan a lo suyo.
    - { accion: 'resumen' }  el cierre del día; lo llama el cron de las 8 pm.
+   - { accion: 'manana' }   lo que la agenda del Plan tiene para hoy; el cron de
+                            las 7 am. A quien hoy no tiene nada, no le llega.
    - { accion: 'bandeja', user_id, origen }  lo llama el disparador al entrar
                             algo a Por confirmar.
    Las dos internas exigen la cabecera x-avisos-secreto (ver servidor.js).
@@ -13,7 +15,7 @@
 import { enviarPush } from '../_shared/webpush.js';
 import { mensajeBandeja } from '../../../js/calc/resumen-diario.js';
 import { suscripciones, borrarSuscripcion, secretoValido } from './servidor.js';
-import { resumenDe, hoyEnMexico } from './resumen.js';
+import { resumenDe, mananaDe, hoyEnMexico } from './resumen.js';
 
 const URL_BASE = Deno.env.get('SUPABASE_URL');
 const ANON = Deno.env.get('SUPABASE_ANON_KEY');
@@ -65,8 +67,9 @@ async function prueba(token) {
   return responder(200, { entregadas, dispositivos: lista.length });
 }
 
-/** Un usuario que falla no deja sin aviso a los demás. */
-async function resumenes() {
+/** A cada usuario con avisos, el mensaje que arme `armar` (null: nada que
+    decir). Un usuario que falla no deja sin aviso a los demás. */
+async function aTodos(armar) {
   const hoy = hoyEnMexico();
   const porUsuario = new Map();
   for (const s of await suscripciones()) {
@@ -75,10 +78,11 @@ async function resumenes() {
   const cuenta = { usuarios: porUsuario.size, entregadas: 0, errores: 0 };
   for (const [userId, lista] of porUsuario) {
     try {
-      cuenta.entregadas += await mandarATodos(lista, await resumenDe(userId, hoy), borrarSuscripcion);
+      const mensaje = await armar(userId, hoy);
+      if (mensaje) cuenta.entregadas += await mandarATodos(lista, mensaje, borrarSuscripcion);
     } catch (e) {
       cuenta.errores++;
-      console.error(`[resumen] ${userId}: ${e.message}`);
+      console.error(`[avisos] ${userId}: ${e.message}`);
     }
   }
   return cuenta;
@@ -98,11 +102,13 @@ Deno.serve(async (peticion) => {
   }
   const cuerpo = await peticion.json().catch(() => ({}));
 
-  if (cuerpo.accion === 'resumen' || cuerpo.accion === 'bandeja') {
+  const internas = { resumen: () => aTodos(resumenDe), manana: () => aTodos(mananaDe),
+                     bandeja: () => bandeja(cuerpo) };
+  if (Object.hasOwn(internas, cuerpo.accion)) {
     if (!(await secretoValido(peticion.headers.get('x-avisos-secreto')))) {
       return responder(401, { error: 'No autorizado.' });
     }
-    return responder(200, cuerpo.accion === 'resumen' ? await resumenes() : await bandeja(cuerpo));
+    return responder(200, await internas[cuerpo.accion]());
   }
 
   const token = (peticion.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');

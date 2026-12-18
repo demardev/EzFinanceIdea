@@ -15,6 +15,7 @@ import { sumarDias } from '../../../js/calc/fechas.js';
 import { armarResumenDiario } from '../../../js/calc/resumen-diario.js';
 import { pendientesViejos } from '../../../js/negocio/tiempos.js';
 import { clienteDeUsuario, funcionesDe } from './servidor.js';
+import { planParaElCierre, avisoDeLaManana } from './plan.js';
 
 /** 'YYYY-MM-DD' en la Ciudad de México: el servidor vive en UTC y a las 8 pm
     de aquí allá ya es mañana. */
@@ -59,5 +60,11 @@ export async function resumenDe(userId, hoy) {
     movimientos: cercanos, vencimientos, porConfirmar: bandeja.length,
     cobrosViejos: await cobrosViejos(cliente, perfil, hoy),
     prestamos: await avisosDePrestamos(cliente, userId, hoy),
+    plan: await planParaElCierre(cliente, userId, hoy),
   }, hoy);
+}
+
+/** El de la mañana: solo los días en que la agenda del plan tiene algo. */
+export function mananaDe(userId, hoy) {
+  return avisoDeLaManana(clienteDeUsuario(userId), hoy);
 }

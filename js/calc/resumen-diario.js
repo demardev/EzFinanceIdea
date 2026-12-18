@@ -4,7 +4,8 @@
 
    Nunca lleva montos: la notificación se ve en la pantalla bloqueada. */
 
-import { diasEntre } from './fechas.js';
+import { diasEntre, sumarDias } from './fechas.js';
+import { lineaMananaDelPlan, lineaPorMover, lineaCambioDeNivel, urlDelDia } from './avisos-plan.js';
 
 const conPlural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -44,26 +45,47 @@ function lineaPrestamos(prestamos, hoy) {
   return partes.length ? `Préstamos: ${partes.join(', ')}.` : null;
 }
 
+/* Con la agenda del Plan, "Mañana" sale de ella (con qué se paga cada cosa) y
+   de los vencimientos solo quedan los cortes, que el plan no agenda. */
+function lineasDelPlan(plan, vencimientos, hoy) {
+  if (!plan) return { manana: lineaManana(vencimientos), mover: null, cambio: null };
+  const cortes = vencimientos.filter((v) => v.dias === 1 && v.clase === 'corte').map((v) => v.nombre);
+  return {
+    manana: lineaMananaDelPlan(plan.agenda, hoy, cortes),
+    mover: lineaPorMover(plan.agenda, hoy, plan.nombres),
+    cambio: lineaCambioDeNivel(plan.anterior, plan.actual),
+  };
+}
+
+function urlDelCierre(plan, { manana, mover, cambio }, hoy) {
+  if (plan && (manana || mover)) return urlDelDia(sumarDias(hoy, 1));
+  return cambio ? './#/plan' : './#/resumen';
+}
+
 /**
  * @param movimientos los cercanos a hoy (sirven los del Resumen)
  * @param vencimientos lo de proximosVencimientos(); se toma lo de mañana
  * @param porConfirmar cuántos esperan en la bandeja
  * @param cobrosViejos cuántos recibos del negocio te deben desde hace 7+ días
  * @param prestamos  los avisos de resumenPrestamos() (calc/prestamos.js)
+ * @param plan  { agenda, nombres, anterior, actual } — opcional (avisos-plan.js)
  */
 export function armarResumenDiario({ movimientos, vencimientos = [], porConfirmar = 0,
-                                     cobrosViejos = 0, prestamos = [] }, hoy) {
+                                     cobrosViejos = 0, prestamos = [], plan }, hoy) {
+  const delPlan = lineasDelPlan(plan, vencimientos, hoy);
   const lineas = [
     lineaRegistro(movimientos, hoy),
     porConfirmar ? `Tienes ${porConfirmar} por confirmar.` : null,
-    lineaManana(vencimientos),
+    delPlan.manana,
+    delPlan.mover,
     cobrosViejos
       ? `Te deben ${conPlural(cobrosViejos, 'recibo', 'recibos')} desde hace una semana o más.`
       : null,
     lineaPrestamos(prestamos, hoy),
+    delPlan.cambio,
   ];
   return { titulo: 'Cierre del día', cuerpo: lineas.filter(Boolean).join('\n'),
-           url: './#/resumen', etiqueta: 'resumen-diario' };
+           url: urlDelCierre(plan, delPlan, hoy), etiqueta: 'resumen-diario' };
 }
 
 const LLEGO = {

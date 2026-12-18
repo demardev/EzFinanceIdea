@@ -61,3 +61,10 @@
 .no-cubre-fila{ display:flex; align-items:center; gap:10px; padding:10px 16px; font-size:14px;
   border-top:1px solid var(--line); }
 .dia-cabeza .monto.neg{ color:var(--neg); }
+
+/* El día que abrió una notificación: un tinte que se va solo. */
+.dia-marcado{ position:relative; isolation:isolate; }
+.dia-marcado::before{ content:''; position:absolute; inset:0 -10px; z-index:-1; border-radius:10px;
+  background:color-mix(in srgb, var(--fg) 7%, transparent); animation:dia-marcado 2.6s ease-out forwards; }
+@keyframes dia-marcado{ 0%, 60%{ opacity:1; } 100%{ opacity:0; } }
+@media (prefers-reduced-motion: reduce){ .dia-marcado::before{ animation:none; } }

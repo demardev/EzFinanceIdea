@@ -3,14 +3,11 @@
 
 import { pintarPlan } from './vista.js';
 import { alternarSobre } from './sobres.js';
-import { construirLineaTiempo, colchonDelPeriodo, hayGastosVariables,
-         ingresosSinFecha, variablesEnEfectivo } from '../../calc/plan/linea-tiempo.js';
-import { asignar } from '../../calc/plan/asignar.js';
-import { evaluar } from '../../calc/plan/veredicto.js';
+import { hayGastosVariables, ingresosSinFecha, variablesEnEfectivo } from '../../calc/plan/linea-tiempo.js';
+import { planCompleto, nombresDelPlan } from '../../calc/plan/correr.js';
+import { cargarDatosDelPlan } from '../../repos/plan-datos.js';
 import { agendaDelPlan, moverPorFecha, totalesDelPlan } from '../../calc/plan/agenda.js';
 import { conectarPastillas } from '../../ui/pastillas.js';
-import { saldosPorCuenta } from '../../calc/saldos.js';
-import { ADELANTO } from '../../calc/plan/registrado.js';
 import { hoyISO, mesDe, rangoDelMes, sumarMeses, sumarDias } from '../../calc/fechas.js';
 import { avisoError } from '../../ui/toast.js';
 
@@ -24,59 +21,15 @@ const HORIZONTES = {
 
 const CLAVE_HORIZONTE = 'finanzas.horizonte';
 
-/**
- * Corre el plan completo. Los INGRESOS variables siempre van al mínimo —
- * escenario conservador, como pide el spec — y lo que cambia entre corridas
- * es el colchón de GASTOS variables.
- */
-function correr(datos, saldos, hoy, hasta, escenarioGastos) {
-  const eventos = construirLineaTiempo(datos, { hoy, hasta, escenario: 'min', escenarioGastos });
-  const colchon = colchonDelPeriodo(datos.planItems, escenarioGastos, hoy, hasta);
-  return asignar({ eventos, saldos, colchon, desde: hoy, hasta });
-}
-
-function indiceDeNombres({ cuentas, tarjetas }) {
-  const mapa = {};
-  [...cuentas, ...tarjetas].forEach((x) => { mapa[x.id] = x.nombre; });
-  return mapa;
-}
-
-async function cargarDatos({ planItems, cuentas, tarjetas, movimientos, compras }) {
-  const hoy = hoyISO();
-  const [items, cts, tjs, totales, deTarjetas, futuros, recientes, cmps] = await Promise.all([
-    planItems.listarActivos(), cuentas.listarActivas(), tarjetas.listarActivas(),
-    movimientos.totalesPorCuenta(hoy),   // el saldo de hoy, ya sumado
-    movimientos.listarDeTarjetas(hoy),   // lo que proyecta cada tarjeta
-    movimientos.listarFuturos(hoy),      // los pendientes sueltos
-    movimientos.listarEntre(sumarDias(hoy, -ADELANTO), hoy),  // lo que ya llegó
-    compras.listar(),
-  ]);
-  /* Una cuota futura está en las dos listas: si no se deduplica, el plan la
-     cobraría dos veces. */
-  const porId = new Map([...deTarjetas, ...futuros].map((m) => [m.id, m]));
-  return {
-    datos: {
-      planItems: items, tarjetas: tjs, compras: cmps, cuentas: cts,
-      movimientos: [...porId.values()],
-      /* Para no agendar otra vez un sueldo o una renta ya registrados. */
-      registrados: [...recientes, ...futuros],
-    },
-    saldos: saldosPorCuenta(cts, totales, hoy),
-  };
-}
-
 function pintarConDatos(contenedor, { datos, saldos, horizonte, pestana }) {
   const hoy = hoyISO();
   const hasta = HORIZONTES[horizonte].hasta(hoy);
-  /* Dos corridas: la base con los variables al mínimo y la pesimista al
-     máximo. La diferencia es la frase del rango. */
-  const base = correr(datos, saldos, hoy, hasta, 'min');
-  const pesimista = correr(datos, saldos, hoy, hasta, 'max');
+  const { base, v } = planCompleto(datos, saldos, hoy, hasta);
 
   pintarPlan(contenedor, {
-    v: evaluar({ base, pesimista }),
+    v,
     base,
-    nombres: indiceDeNombres(datos),
+    nombres: nombresDelPlan(datos),
     agenda: agendaDelPlan(base),
     totales: totalesDelPlan(base),
     mover: moverPorFecha(base.transferencias),
@@ -109,7 +62,23 @@ function conectar(contenedor, estado, repintar) {
   });
 }
 
-export async function montarPlan(contenedor, contexto) {
+/* #/plan/2026-12-28 (la liga de una notificación): la agenda abre en ese día.
+   Si el horizonte elegido no llega, se usa el primero que sí, sin guardarlo. */
+function horizonteQueLlega(actual, dia, hoy) {
+  if (dia <= HORIZONTES[actual].hasta(hoy)) return actual;
+  return Object.keys(HORIZONTES).find((k) => dia <= HORIZONTES[k].hasta(hoy)) ?? actual;
+}
+
+function marcarDia(contenedor, dia) {
+  const fila = contenedor.querySelector(`[data-dia="${dia}"]`);
+  if (!fila) return;
+  fila.classList.add('dia-marcado');
+  fila.scrollIntoView({ block: 'center' });
+}
+
+const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function montarPlan(contenedor, contexto, ruta = {}) {
   const estado = { horizonte: localStorage.getItem(CLAVE_HORIZONTE) || 'mes', pestana: 'agenda',
                    datos: null, saldos: {} };
   const repintar = () => pintarConDatos(contenedor, estado);
@@ -117,8 +86,11 @@ export async function montarPlan(contenedor, contexto) {
 
   contenedor.innerHTML = '<p class="tenue">Calculando…</p>';
   try {
-    Object.assign(estado, await cargarDatos(contexto));
+    Object.assign(estado, await cargarDatosDelPlan(contexto, hoyISO()));
+    const dia = ES_FECHA.test(ruta.sub ?? '') ? ruta.sub : null;
+    if (dia) estado.horizonte = horizonteQueLlega(estado.horizonte, dia, hoyISO());
     repintar();
+    if (dia) marcarDia(contenedor, dia);
   } catch (e) {
     contenedor.innerHTML = '<p class="campo-error">No se pudo calcular el plan.</p>';
     avisoError(e);

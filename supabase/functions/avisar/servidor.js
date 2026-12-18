@@ -25,7 +25,16 @@ async function rest(ruta, opciones = {}) {
     error.estado = respuesta.status;
     throw error;
   }
-  return respuesta.status === 204 ? null : respuesta.json();
+  const texto = await respuesta.text();   // un upsert responde 201 sin cuerpo
+  return texto ? JSON.parse(texto) : null;
+}
+
+/* Las funciones de la base que suman en el servidor (sql/20, sql/21) filtran
+   con auth.uid(), que con la llave de servicio no existe: devolverían vacío.
+   Se responde como si no existieran (404) y los repos caen a leer la tabla,
+   que sí va amarrada al usuario. */
+function sinRpc() {
+  return Promise.reject(Object.assign(new Error('Sin funciones de la base en avisos.'), { estado: 404 }));
 }
 
 /** El `cliente` que esperan los repos de la app, de solo lectura y de un solo usuario. */
@@ -34,8 +43,22 @@ export function clienteDeUsuario(userId) {
   return {
     seleccionar: (tabla, filtros = {}) =>
       rest(`${tabla}${consulta({ select: '*', ...filtros, user_id: `eq.${userId}` })}`),
-    insertar: soloLectura, actualizar: soloLectura, eliminar: soloLectura, rpc: soloLectura,
+    insertar: soloLectura, actualizar: soloLectura, eliminar: soloLectura, rpc: sinRpc,
   };
+}
+
+/* El veredicto del plan que se avisó la última vez (sql/22): así el cambio se
+   dice una sola vez y no cada noche. */
+export async function nivelAvisado(userId) {
+  const [fila] = await rest(`avisos_estado?user_id=eq.${userId}&select=nivel_plan`);
+  return fila?.nivel_plan;
+}
+
+export function guardarNivelAvisado(userId, nivel) {
+  return rest('avisos_estado', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ user_id: userId, nivel_plan: nivel, actualizado: new Date().toISOString() }),
+  });
 }
 
 /** Las funciones del plan de un usuario (sql/11): ['prestamos', …].
