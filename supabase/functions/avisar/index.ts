@@ -5,9 +5,11 @@
    - { accion: 'resumen' }  el cierre del día; lo llama el cron de las 8 pm.
    - { accion: 'manana' }   lo que la agenda del Plan tiene para hoy; el cron de
                             las 7 am. A quien hoy no tiene nada, no le llega.
+   - { accion: 'recordatorio' }  el del mediodía para registrar (calc/recordatorios.js);
+                            uno al día como mucho, y solo en días contados.
    - { accion: 'bandeja', user_id, origen }  lo llama el disparador al entrar
                             algo a Por confirmar.
-   resumen y manana aceptan { user_id, hoy } para probar con una sola persona.
+   resumen, manana y recordatorio aceptan { user_id, hoy } para probar con una sola persona.
    Las internas exigen la cabecera x-avisos-secreto (ver servidor.js).
 
    Secretos (supabase secrets set): VAPID_PUBLICA, VAPID_PRIVADA, VAPID_SUJETO.
@@ -17,6 +19,7 @@ import { enviarPush } from '../_shared/webpush.js';
 import { mensajeBandeja } from '../../../js/calc/resumen-diario.js';
 import { suscripciones, borrarSuscripcion, secretoValido } from './servidor.js';
 import { resumenDe, mananaDe, hoyEnMexico } from './resumen.js';
+import { recordatorioDe } from './recordatorio.js';
 
 const URL_BASE = Deno.env.get('SUPABASE_URL');
 const ANON = Deno.env.get('SUPABASE_ANON_KEY');
@@ -105,6 +108,7 @@ Deno.serve(async (peticion) => {
   const cuerpo = await peticion.json().catch(() => ({}));
 
   const internas = { resumen: () => aTodos(resumenDe, cuerpo), manana: () => aTodos(mananaDe, cuerpo),
+                     recordatorio: () => aTodos(recordatorioDe, cuerpo),
                      bandeja: () => bandeja(cuerpo) };
   if (Object.hasOwn(internas, cuerpo.accion)) {
     if (!(await secretoValido(peticion.headers.get('x-avisos-secreto')))) {
