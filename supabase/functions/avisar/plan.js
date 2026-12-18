@@ -41,8 +41,10 @@ export async function planParaElCierre(cliente, userId, hoy) {
   }
 }
 
-/** El aviso de la mañana, o null si hoy la agenda no tiene nada. */
+/** El aviso de la mañana, o null si hoy la agenda no tiene nada.
+    El plan da por hecho lo que tiene fecha de hoy (ya está en el saldo), así
+    que el día se mira desde anoche: si no, el sueldo que llega hoy no saldría. */
 export async function avisoDeLaManana(cliente, hoy) {
-  const { agenda, nombres } = await planDe(cliente, hoy);
+  const { agenda, nombres } = await planDe(cliente, sumarDias(hoy, -1));
   return avisoDeHoy(agenda, hoy, nombres);
 }
