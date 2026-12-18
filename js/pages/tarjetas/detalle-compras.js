@@ -25,26 +25,39 @@ function filaFutura(mov) {
     </div>`;
 }
 
+/* Una marca por cuota: las que ya venían pagadas, las cobradas y las que
+   faltan. Con muchas cuotas las marcas serían rayitas: ahí va una barra. */
+function marcas(p, antes) {
+  if (!p.total) return '';
+  if (p.total > 48) {
+    return `<span class="barra"><span class="barra-relleno" style="width:${(p.cobradas / p.total) * 100}%"></span></span>`;
+  }
+  return `<span class="cuota-marcas" aria-hidden="true">${Array.from({ length: p.total }, (_, i) =>
+    `<i class="${i < Math.min(antes, p.cobradas) ? 'antes' : i < p.cobradas ? 'cobrada' : ''}"></i>`).join('')}</span>`;
+}
+
+function pie(compra, p) {
+  const partes = p.restante > 0
+    ? [`${textoMonto(p.montoCuota)} al mes`, `faltan ${textoMonto(p.restante)}`]
+    : ['Terminada'];
+  if (compra.cuotas_pagadas) partes.push(`${compra.cuotas_pagadas} ya venían pagadas`);
+  if (compra.tipo === 'minicuotas') partes.push('toca para deshacer');
+  return partes.join(', ');
+}
+
 function filaCompra(compra, cuotas, abierta) {
   const p = progresoDeCompra(compra, cuotas, hoyISO());
-  const avance = p.total ? (p.cobradas / p.total) * 100 : 0;
   return `
-    <div class="lista-fila">
-      <button type="button" class="fila-cuerpo" data-compra="${compra.id}">
-        <span class="crece" style="min-width:0">
-          <span class="titulo truncar" style="display:block">${escapar(compra.descripcion)}</span>
-          <span class="barra"><span class="barra-relleno" style="width:${avance}%"></span></span>
-          <span class="sub">
-            ${textoMonto(p.montoCuota)} al mes · faltan ${textoMonto(p.restante)}${
-              compra.cuotas_pagadas ? ` · ${compra.cuotas_pagadas} ya pagadas antes` : ''}${
-              compra.tipo === 'minicuotas' ? ' · minicuotas, toca para deshacer' : ''}
-          </span>
-        </span>
+    <div class="cuota">
+      <button type="button" class="cuota-cuerpo" data-compra="${compra.id}">
+        <span class="truncar cuota-nombre">${escapar(compra.descripcion)}</span>
+        ${marcas(p, compra.cuotas_pagadas ?? 0)}
+        <span class="cuota-pie">${pie(compra, p)}</span>
       </button>
       <button type="button" class="contador-cuotas ${abierta ? 'activo' : ''}"
               data-cuotas-de="${compra.id}"
               aria-label="Ver las cuotas que faltan de ${escapar(compra.descripcion)}">
-        ${p.texto} ${icono(abierta ? 'arriba' : 'abajo', 13)}
+        ${p.cobradas} de ${p.total} ${icono(abierta ? 'arriba' : 'abajo', 13)}
       </button>
     </div>`;
 }
@@ -64,9 +77,5 @@ export function bloqueCompras(compras, cuotas, { abierta, ordenar }) {
         : '<div class="cuotas-futuras"><div class="cuota-futura">'
           + '<span class="crece tenue-2">Ya se cobraron todas.</span></div></div>');
   });
-  return `
-    <div>
-      <p class="seccion-titulo">Compras a cuotas</p>
-      <div class="lista">${filas.join('')}</div>
-    </div>`;
+  return `<div class="cuotas">${filas.join('')}</div>`;
 }

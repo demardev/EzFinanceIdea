@@ -1,0 +1,144 @@
+/* Tarjetas: el plástico, el pago con la línea del ciclo y el detalle.
+   El plástico es el único objeto "rico" de la pantalla: una tarjeta oscura
+   en los dos temas, como la de verdad. Todo lo demás se queda callado. */
+
+.tarjetas-lista{ display:flex; flex-direction:column; }
+/* Que el botón + no tape el último monto. */
+.tarjetas-lista, .tarjetas-detalle{ padding-bottom:72px; }
+.tarjetas-resumen{ padding:4px 4px 8px; }
+.tarjetas-resumen .tenue{ font-size:13px; }
+.tarjetas-total{ font-size:34px; font-weight:600; letter-spacing:-0.02em; line-height:1.15; margin-top:4px; }
+.tarjetas-pie{ margin-top:6px; }
+.tarjetas-pie strong{ color:var(--fg); font-weight:500; }
+
+.tarjeta{ display:flex; flex-direction:column; gap:16px; padding-top:24px; }
+.tarjeta + .tarjeta{ border-top:1px solid var(--line); margin-top:8px; }
+.tarjeta-nueva{
+  margin-top:24px; min-height:48px; border-radius:var(--r); border:1px dashed var(--line);
+  background:none; color:var(--fg-2); font:inherit; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+
+/* ------------------------------------------------------------ plástico --- */
+.plastico{
+  --pl-fg:#fafafa; --pl-fg-2:#a1a1aa; --pl-linea:#52525b;
+  position:relative; width:100%; aspect-ratio:1.586/1; padding:20px; overflow:hidden;
+  display:flex; flex-direction:column; justify-content:space-between;
+  border:none; border-radius:16px; background:#0a0a0a; color:var(--pl-fg);
+  font:inherit; text-align:left;
+}
+button.plastico{ cursor:pointer; transition:transform var(--transicion); }
+button.plastico:active{ transform:scale(0.985); }
+@media (prefers-color-scheme: dark){
+  .plastico{ background:#1c1c1f; box-shadow:inset 0 0 0 1px #2e2e33, inset 0 1px 0 #3a3a40; }
+}
+.plastico > span{ display:block; }
+.plastico-arriba{ display:flex !important; justify-content:space-between; align-items:flex-start; gap:12px; }
+.plastico-nombre{ display:block; font-size:15px; font-weight:500; letter-spacing:0.01em; }
+.plastico-banco{ display:block; font-size:12px; color:var(--pl-fg-2); margin-top:2px; }
+.plastico-chip{ position:relative; flex:none; width:36px; height:28px; border-radius:6px; border:1px solid var(--pl-linea); }
+.plastico-chip::before{ content:""; position:absolute; inset:9px 0; border-block:1px solid var(--pl-linea); }
+.plastico-chip::after{ content:""; position:absolute; inset:0 12px; border-inline:1px solid var(--pl-linea); }
+.plastico-etq{ display:block; font-size:12px; color:var(--pl-fg-2); }
+.plastico-deuda{ display:block; font-size:30px; font-weight:600; letter-spacing:-0.02em; }
+.plastico-favor{ display:block; font-size:12.5px; color:var(--pos); margin-top:2px; }
+.plastico-abajo{ display:flex !important; justify-content:space-between; align-items:flex-end; gap:12px; font-size:13px; }
+.plastico-num{ letter-spacing:0.12em; color:#d4d4d8; }
+.plastico-disp{ color:var(--pl-fg-2); text-align:right; }
+.plastico-disp b{ color:var(--pl-fg); font-weight:500; }
+.plastico-uso{ position:absolute; left:0; right:0; bottom:0; height:3px; background:#27272a; }
+.plastico-uso span{ display:block; height:100%; background:var(--pl-fg); }
+.plastico-uso.warn span{ background:var(--warn); }
+.plastico-uso.neg span{ background:var(--neg); }
+
+/* ----------------------------------------------------------------- pago --- */
+.pago{ display:flex; align-items:center; gap:12px; }
+.pago-monto{ display:flex; align-items:center; gap:6px; font-size:22px; font-weight:600; }
+.pago-cuando{ font-size:13px; color:var(--fg-2); margin-top:2px; }
+.pago-btn{ flex:none; min-width:88px; }
+
+/* La línea del ciclo: de un corte al siguiente, con hoy y el día de pago. */
+.ciclo{ position:relative; height:52px; margin:0 2px; }
+.ciclo-via, .ciclo-hecho{ position:absolute; left:0; top:22px; height:2px; border-radius:2px; }
+.ciclo-via{ right:0; background:var(--line); }
+.ciclo-hecho{ background:var(--fg-2); }
+.ciclo-hoy{
+  position:absolute; top:18px; width:10px; height:10px; margin-left:-5px; border-radius:50%;
+  background:var(--fg); box-shadow:0 0 0 3px var(--bg);
+}
+.ciclo-pago{ position:absolute; top:15px; width:2px; height:16px; margin-left:-1px; border-radius:1px; background:var(--fg); }
+.ciclo-pago.warn{ background:var(--warn); }
+.ciclo-pago.neg{ background:var(--neg); }
+.ciclo-pago.cubierto{ background:var(--pos); }
+.ciclo-l{
+  position:absolute; top:34px; left:0; font-size:11.5px; color:var(--fg-3);
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.ciclo-l-fin{ left:auto; right:0; }
+.ciclo-l-hoy, .ciclo-l-pago{ top:0; transform:translateX(-50%); }
+.ciclo-l-hoy{ color:var(--fg); font-weight:500; }
+.ciclo-l-pago{ color:var(--fg-2); }
+.ciclo-l-pago.warn{ color:var(--warn); }
+.ciclo-l-pago.neg{ color:var(--neg); }
+.ciclo-l-pago.cubierto{ color:var(--pos); }
+.ciclo-l-pago.al-final{ transform:translateX(-100%); }
+.ciclo-l-pago.al-inicio{ transform:none; }
+
+.tarjeta-cifras{ display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:13px; color:var(--fg-2); }
+.tarjeta-cifras b{ display:block; margin-top:2px; color:var(--fg); font-size:15px; font-weight:500; }
+.tarjeta-enlaces{ display:flex; justify-content:space-between; }
+.tarjeta-enlaces button{
+  min-height:44px; padding:0; border:none; background:none; cursor:pointer;
+  font:inherit; font-size:14px; color:var(--fg-2); display:inline-flex; align-items:center; gap:6px;
+}
+.tarjeta-enlaces button:last-child{ color:var(--fg); }
+
+/* -------------------------------------------------------------- detalle --- */
+.tarjetas-detalle{ display:flex; flex-direction:column; gap:16px; }
+.tarjetas-detalle > .pago{ margin-top:4px; }
+.detalle-nota{ font-size:12.5px; margin:4px 0 8px; }
+.detalle-vacio{ padding:16px 2px; }
+
+.reparto{ border:1px solid var(--line); border-radius:var(--r); background:var(--bg-2); padding:16px; margin-top:8px; }
+.reparto-titulo{ font-size:15px; font-weight:500; }
+.reparto-barra{ display:flex; gap:2px; height:10px; border-radius:5px; overflow:hidden; margin:12px 0; }
+.reparto-barra i{ display:block; height:100%; min-width:2px; }
+.reparto-filas div{ display:grid; grid-template-columns:10px 1fr auto; gap:10px; align-items:center; padding:5px 0; font-size:13.5px; }
+.reparto-filas i{ width:10px; height:10px; border-radius:3px; }
+.reparto-filas span:nth-child(2){ color:var(--fg-2); }
+
+.pestanas{
+  display:flex; align-items:center; gap:18px; margin-top:16px;
+  border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none;
+}
+.pestana{
+  position:relative; flex:none; min-height:44px; padding:0; border:none; background:none; cursor:pointer;
+  font:inherit; font-size:14.5px; color:var(--fg-2); white-space:nowrap; display:inline-flex; align-items:center; gap:6px;
+}
+.pestana.activa{ color:var(--fg); font-weight:500; }
+.pestana.activa::after{ content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--fg); }
+.pestana-n{ font-size:12px; font-weight:400; color:var(--fg-3); font-variant-numeric:tabular-nums; }
+.pestana-n.warn{ color:var(--warn); }
+.pestana-cuerpo{ margin-top:-4px; }
+.pestana-cuerpo .pastillas{ margin-bottom:0; }
+
+.mov-dia{ font-size:12px; color:var(--fg-3); padding:16px 0 4px; }
+.mov{ display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:12px; align-items:center; min-height:52px; padding:6px 0; }
+.mov + .mov{ border-top:1px solid var(--line); }
+.mov-tenue{ opacity:.55; }
+.mov-icono{ display:grid; color:var(--fg-3); }
+.mov-texto{ display:flex; flex-direction:column; min-width:0; font-size:15px; }
+.mov-sub{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--fg-3); margin-top:2px; }
+.mov-marca{ display:inline-flex; align-items:center; gap:3px; }
+
+.cuota{ display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); }
+.cuota-cuerpo{
+  flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; padding:14px 0;
+  border:none; background:none; font:inherit; color:var(--fg); text-align:left; cursor:pointer;
+}
+.cuota-nombre{ font-size:15px; }
+.cuota-pie{ font-size:12.5px; color:var(--fg-2); font-variant-numeric:tabular-nums; }
+.cuota-marcas{ display:flex; gap:2px; height:6px; }
+.cuota-marcas i{ flex:1; border-radius:1px; background:var(--line); }
+.cuota-marcas i.cobrada{ background:var(--fg); }
+.cuota-marcas i.antes{ background:var(--fg-3); }

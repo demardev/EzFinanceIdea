@@ -1,9 +1,9 @@
-/* De dónde sale la deuda: saldo inicial + cargos − pagos, y si con lo pagado
-   ya queda cubierto el corte. Recibe las cifras hechas: aquí no se suma. */
+/* De dónde sale la deuda: una barra con el reparto de los cargos (lo que
+   queda, lo pagado, los reembolsos y lo pasado a minicuotas) y sus cifras.
+   Recibe las cifras hechas: aquí no se suma. */
 
-import { icono } from '../../iconos/render.js';
 import { textoMonto } from '../../ui/privacidad.js';
-import { formatearFecha } from '../../calc/fechas.js';
+import { repartoDeCargos } from '../../calc/panorama-tarjetas.js';
 
 /** "Cargos   +$100.00": una cifra con su etiqueta. También la usa estado-cuenta-vista.js. */
 export function renglon(etiqueta, monto, signo = '', acento = '') {
@@ -14,30 +14,30 @@ export function renglon(etiqueta, monto, signo = '', acento = '') {
     </div>`;
 }
 
-/* La pregunta que importa: ¿con lo que pagaste ya está el corte? */
-function veredicto(d) {
-  const corte = formatearFecha(d.corte);
-  if (d.faltaDelCorte > 0) {
-    return `<p class="warn" style="font-size:12.5px">
-      Para cubrir el corte del ${corte} faltan ${textoMonto(d.faltaDelCorte)}
-      · vence ${formatearFecha(d.vence)}</p>`;
-  }
-  const resto = d.deudaTotal > 0
-    ? ` Lo que debes (${textoMonto(d.deudaTotal)}) es del ciclo abierto.`
-    : d.saldoAFavor > 0 ? ` Tienes ${textoMonto(d.saldoAFavor)} a favor.` : '';
-  return `<p class="pos" style="font-size:12.5px">
-    ${icono('check', 13)} Con tus pagos, el corte del ${corte} ya está cubierto.${resto}</p>`;
-}
+const PIEZAS = {
+  deuda: ['Deuda que queda', 'var(--fg)', ''],
+  pagos: ['Pagos', 'var(--pos)', 'pos'],
+  reembolsos: ['Reembolsos', 'color-mix(in srgb, var(--pos) 45%, var(--line))', 'pos'],
+  minicuotas: ['Pasado a minicuotas', 'var(--fg-3)', ''],
+};
 
 export function bloqueDesglose(d) {
+  const { cargos, partes } = repartoDeCargos(d);
+  if (!partes.length) return '';
+  const barra = partes.map((p) =>
+    `<i style="background:${PIEZAS[p.clave][1]};width:${(p.fraccion * 100).toFixed(2)}%"></i>`).join('');
+  const filas = partes.map((p) => {
+    const [texto, color, acento] = PIEZAS[p.clave];
+    return `<div><i style="background:${color}"></i><span>${texto}</span>
+      <span class="monto ${acento}">${textoMonto(p.monto)}</span></div>`;
+  }).join('');
   return `
-    <div class="pila-sm" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-      ${d.saldoInicial > 0 ? renglon('Saldo pendiente al empezar', d.saldoInicial) : ''}
-      ${renglon('Cargos', d.cargos, '+')}
-      ${renglon('Pagos', d.pagos, '−', 'pos')}
-      ${d.reembolsos > 0 ? renglon('Reembolsos', d.reembolsos, '−', 'pos') : ''}
-      ${d.minicuotas > 0 ? renglon('Pasado a minicuotas', d.minicuotas, '−', 'pos') : ''}
-      ${renglon('<strong>Deuda total</strong>', d.deudaTotal)}
-      ${veredicto(d)}
+    <div class="reparto">
+      <p class="reparto-titulo">Cómo se llega a <span class="monto">${textoMonto(d.deudaTotal)}</span></p>
+      <p class="tenue-2 detalle-nota">De ${textoMonto(cargos)} en cargos${
+        d.saldoInicial > 0 ? `, contando ${textoMonto(d.saldoInicial)} de saldo al empezar` : ''}</p>
+      <div class="reparto-barra" role="img" aria-label="Reparto de los cargos">${barra}</div>
+      <div class="reparto-filas">${filas}</div>
+      ${d.saldoAFavor > 0 ? `<p class="pos detalle-nota">Tienes ${textoMonto(d.saldoAFavor)} a favor</p>` : ''}
     </div>`;
 }

@@ -55,15 +55,6 @@
 }
 .cuota-futura + .cuota-futura{ border-top:1px solid var(--line); }
 
-/* ---------------------------------------------------- bloques de ciclo --- */
-.rejilla-ciclo{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.bloque-ciclo{
-  padding:10px 12px;
-  border:1px solid var(--line); border-radius:11px;
-  background:var(--bg-3);
-}
-.bloque-ciclo p{ margin:0; }
-
 
 /* -------------------------------------------------------------- rodillo --- */
 /* Cada dígito vive en una caja de una línea con el resto recortado; la tira

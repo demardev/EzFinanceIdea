@@ -15,29 +15,22 @@ function cuando(dias) {
 
 function fila(p, indice) {
   return `
-    <div class="lista-fila">
-      <button type="button" class="fila-cuerpo" data-fijo="${indice}">
-        <span class="icono-caja">${icono('repeat', 18)}</span>
-        <span class="crece truncar">
-          <span class="titulo">${escapar(p.item.nombre)}</span><br>
-          <span class="sub ${p.dias < 0 ? 'warn' : ''}">
-            ${formatearFecha(p.fecha)} · ${cuando(p.dias)}
-          </span>
-        </span>
-        <span class="monto neg">−${textoMonto(p.monto)}</span>
-      </button>
+    <div class="mov">
+      <span class="mov-icono">${icono('repeat', 18)}</span>
+      <span class="mov-texto">
+        <span class="truncar">${escapar(p.item.nombre)}</span>
+        <span class="mov-sub ${p.dias < 0 ? 'warn' : ''}">${formatearFecha(p.fecha)}, ${cuando(p.dias)}</span>
+      </span>
+      <button type="button" class="btn btn-sm" data-fijo="${indice}">
+        Registrar <span class="monto">${textoMonto(p.monto)}</span></button>
     </div>`;
 }
 
-/** Nada si no falta nada: el bloque solo aparece cuando hay algo que hacer. */
+/** Nada si no falta nada: la pestaña solo aparece cuando hay algo que hacer. */
 export function bloqueFijos(pendientes) {
   if (!pendientes.length) return '';
   return `
-    <div>
-      <p class="seccion-titulo">Por registrar</p>
-      <p class="tenue-2" style="font-size:12px;margin:-4px 0 8px">
-        Gastos fijos del plan con esta tarjeta que faltan en el ciclo abierto.
-        Toca uno para registrarlo.</p>
-      <div class="lista">${pendientes.map((p, i) => fila(p, i)).join('')}</div>
-    </div>`;
+    <p class="tenue-2 detalle-nota">Gastos fijos del plan con esta tarjeta que todavía no
+      aparecen en el ciclo abierto</p>
+    ${pendientes.map((p, i) => fila(p, i)).join('')}`;
 }
