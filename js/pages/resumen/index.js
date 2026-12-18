@@ -110,7 +110,7 @@ async function cargar(contexto, hoy) {
     await Promise.all([
       cuentas.listarActivas(),
       movimientos.totalesPorCuenta(hoy),    // saldos ya sumados: unas pocas filas
-      movimientos.listarDeTarjetas(),       // deuda y vencimientos
+      movimientos.listarDeTarjetas(hoy),    // deuda y vencimientos
       movimientos.listarUltimos(hoy),       // la lista corta de abajo
       movimientos.listarDelMes(mesDe(hoy)),
       movimientos.listarEntre(sumarDias(hoy, -13), sumarDias(hoy, 17)),

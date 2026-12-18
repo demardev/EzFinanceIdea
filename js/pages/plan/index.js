@@ -44,7 +44,7 @@ async function cargarDatos({ planItems, cuentas, tarjetas, movimientos, compras 
   const [items, cts, tjs, totales, deTarjetas, futuros, recientes, cmps] = await Promise.all([
     planItems.listarActivos(), cuentas.listarActivas(), tarjetas.listarActivas(),
     movimientos.totalesPorCuenta(hoy),   // el saldo de hoy, ya sumado
-    movimientos.listarDeTarjetas(),      // lo que proyecta cada tarjeta
+    movimientos.listarDeTarjetas(hoy),   // lo que proyecta cada tarjeta
     movimientos.listarFuturos(hoy),      // los pendientes sueltos
     movimientos.listarEntre(sumarDias(hoy, -ADELANTO), hoy),  // lo que ya llegó
     compras.listar(),

@@ -6,7 +6,10 @@
    personal son decenas, y así la búsqueda responde mientras se escribe. */
 
 import { crearRepo } from './base.js';
-import { rangoDelMes } from '../calc/fechas.js';
+import { rangoDelMes, hoyISO } from '../calc/fechas.js';
+import { inicioDeVentana, conArrastre } from '../calc/arrastre-tarjetas.js';
+
+const TOCA_TARJETA = 'tarjeta_id.not.is.null,tarjeta_destino_id.not.is.null';
 
 export function repoMovimientos(cliente) {
   /* Desempate por created_at: `fecha` no lleva hora, así que sin esto dos
@@ -52,9 +55,21 @@ export function repoMovimientos(cliente) {
   }
 
   /** Los que tocan una tarjeta: cargos y pagos, que es lo que necesitan la
-      deuda, los ciclos y las cuotas. */
-  function listarDeTarjetas() {
-    return base.listar({ or: '(tarjeta_id.not.is.null,tarjeta_destino_id.not.is.null)' });
+      deuda, los ciclos y las cuotas. Fila por fila solo lo de los últimos
+      seis meses y las cuotas; lo anterior llega sumado por Postgres (ver
+      calc/arrastre-tarjetas.js), así pesa lo mismo con mil que con diez mil. */
+  async function listarDeTarjetas(hoy = hoyISO()) {
+    const desde = inicioDeVentana(hoy);
+    const [filas, grupos] = await Promise.all([
+      base.listar({ and: `(or(${TOCA_TARJETA}),or(fecha.gte.${desde},compra_id.not.is.null))` }),
+      cliente.rpc('arrastre_de_tarjetas', { desde }).catch((error) => {
+        /* 404 = falta correr sql/20: mejor bajar todo que dejar la pantalla rota. */
+        if (error?.estado === 404) return null;
+        throw error;
+      }),
+    ]);
+    if (grupos === null) return base.listar({ or: `(${TOCA_TARJETA})` });
+    return conArrastre(filas, grupos, desde);
   }
 
   /** Los últimos que YA ocurrieron. Se piden de más porque después se filtran
